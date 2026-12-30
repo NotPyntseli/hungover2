@@ -34,7 +34,7 @@ small{font-size:15px;color:var(--soft)}
 .basecard{display:block;background:var(--paper);color:var(--dk);border-radius:12px;overflow:hidden;width:100%;text-align:left;border:4px solid var(--paper)}.basecard .art svg{display:block;width:100%;aspect-ratio:400/150}.basecard.big .art svg{aspect-ratio:400/220}.bname{font:400 20px/1 var(--disp);padding:7px 8px 2px}.basecard p{padding:0 8px 7px;font-size:16px;line-height:1.15}.basecard.big{width:min(330px,100%);font-size:18px}.basecard.big .bname{font-size:26px}.basecard.big p{font-size:19px}.bfoot{display:flex;justify-content:space-between;align-items:center;padding:0 8px 10px;font-size:19px}
 .coins{display:inline-flex;gap:3px}.coins i{font-style:normal;font-weight:800;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#ffcf3f;color:var(--dk);border:2px solid var(--dk);font-size:16px;line-height:1}.coins .p1{background:#dfe6ee}.coins .p2{background:#e09a5a}
 /* table */
-.table{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.table{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#140a2b}.logo{font:400 26px var(--disp);color:var(--sun)}.players{display:flex;gap:8px;flex:1;flex-wrap:wrap}.bar nav{display:flex;gap:6px}.bar .ghost{padding:4px 11px}
 .pl{display:flex;align-items:center;gap:9px;background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:4px 9px;line-height:1.1}.pl.cur{border-color:var(--p);background:#3a2468}.pl strong{font-size:30px;color:var(--p);min-width:1.1ch;text-align:center}.pl small{display:block;font-size:14px}.pl>span:not(.mug){position:relative;padding-right:46px}.fi{position:absolute;right:0;bottom:0;display:flex}.fi svg{width:21px;height:21px}
 .mug{position:relative;width:36px;height:36px;display:inline-block;flex:none}.mug svg{width:100%;height:100%}.mug b{position:absolute;left:5px;width:22px;top:9px;text-align:center;font-size:18px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
@@ -48,6 +48,9 @@ small{font-size:15px;color:var(--soft)}
 aside{display:flex;flex-direction:column;gap:8px;padding:10px 12px 10px 0;overflow:hidden}#peek{--w:256px;min-height:120px;flex:none}.log{list-style:none;margin:0;padding:8px 10px;background:#140a2b;border-radius:10px;overflow:auto;flex:1;min-height:60px;font-size:16px;line-height:1.25}.log li{padding:2px 0}.log .turn{color:var(--sun);font-weight:700;border-top:1px solid var(--line);margin-top:4px}
 footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-color:var(--sun)}.prompt{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 14px 0;min-height:52px}.prompt p{font-size:20px;flex:1 1 200px}.prompt .read{flex:1 1 100%;font-size:17px;color:var(--soft);order:5}
 .hand{--w:min(158px,20vh);display:flex;gap:8px;overflow-x:auto;padding:18px 14px 10px;justify-content:safe center}.hc{transition:transform .12s;flex:none;border-radius:8px}.hc:hover{transform:translateY(-8px)}.hc.sel{transform:translateY(-14px)}.hc.sel .card{box-shadow:0 0 0 4px #7dffb0}.hc.sel .stuntcard{background:#7dffb0}.hc.dim .card{filter:brightness(.55)}
+.strip{display:flex;gap:10px;align-items:center;padding:6px 14px;background:#1f1240;border-bottom:2px solid var(--line)}.strip>.ghost{flex:none;padding:4px 12px}.striprow{display:flex;gap:10px;overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pg{flex:none;display:flex;gap:5px;align-items:center;border-left:5px solid var(--p);padding-left:7px}.pg>b{color:var(--p);max-width:92px;line-height:1;overflow-wrap:anywhere}.pg>b small{display:block;color:var(--ink);font-size:14px}.pc{display:flex;align-items:center;gap:6px;height:44px;border-radius:8px;background:var(--c);border:2px solid var(--c);overflow:hidden;padding-right:7px}.pc svg{height:40px;width:46px;flex:none;border-radius:5px}.pc span{color:#fff;font-size:15px;line-height:1;font-weight:700;max-width:86px;text-shadow:0 1px 2px #000a}
+.hist{border-left:6px solid var(--p);padding-left:12px}.hist h3{color:var(--p)}.hist .gal{justify-content:flex-start;--w:min(190px,36vw)}.hist .copies{width:var(--w)}
+.turnrow{display:flex;align-items:center}.turnrow .prompt{flex:1}.lefts{flex:none;padding:7px 4px 0 14px}.lefts h3{font-size:15px;line-height:1.1;color:var(--p)}.lefts>div{display:flex;gap:7px}.left{display:flex;align-items:center;gap:6px;background:#3a2468;border:2px solid var(--p);border-radius:10px;padding:2px 10px 2px 6px;min-height:42px}.left svg{width:30px;height:27px;flex:none}.left b{font-size:30px;line-height:1}.left span{line-height:1;font-weight:700}.left small{display:block;font-size:13px;max-width:150px;font-weight:500;line-height:1.05;color:var(--ink)}.left.none{border-color:var(--line);background:none;color:var(--soft)}.left.none svg{opacity:.35;filter:grayscale(1)}
 #modal{display:none}#modal.open,.chooser{position:fixed;inset:0;background:#0b0518d9;display:grid;place-items:center;padding:14px;z-index:20}.chooser{z-index:10}.sheet{position:relative;background:var(--pan);border-radius:18px;padding:22px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px;border:2px solid var(--line)}.wide .sheet{width:min(1180px,100%)}.one .sheet{width:auto;--w:min(300px,76vw);justify-items:center;padding-top:62px}.chooser .sheet{width:min(1020px,100%);justify-items:center;text-align:center}
 .x{position:sticky;top:0;justify-self:end;width:44px;height:44px;border-radius:50%;background:#140a2b;font-size:26px;text-align:center;z-index:3;margin:-8px -8px -52px 0}.one .x{position:absolute;top:18px;right:18px}
 .pickcards{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;--w:min(190px,41vw);padding:6px;max-height:62vh;overflow:auto}.pick{border-radius:12px;border:4px solid transparent}.pick.picked{border-color:#7dffb0}.opts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.pushbox{display:grid;gap:8px;justify-items:center;--w:min(210px,30vh)}.pushbox>p{font-size:21px;font-weight:700}.pushbox>.hint{font-weight:500;font-size:18px}
@@ -60,6 +63,7 @@ footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-co
 @media(min-width:1100px){.logbtn{display:none}}
 @media(max-width:1099px){.mid{grid-template-columns:minmax(0,1fr)}aside{display:none}}
 @media(max-width:900px){.logo{display:none}.bar{flex-wrap:wrap;gap:6px;padding:6px 8px}.players{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:5px}.pl strong{font-size:25px}.pl>span:not(.mug){flex:1;padding-right:0}.pl .fi{display:none}.pl b{overflow:hidden;text-overflow:ellipsis}.bar nav{width:100%;overflow-x:auto}.bar .ghost{flex:none;font-size:16px}.bases{display:flex;scroll-snap-type:x proximity;padding:8px}.base{flex:0 0 min(270px,74vw);scroll-snap-align:center}.hand{--w:112px;justify-content:start;padding-top:16px}.prompt p{font-size:18px}h1{font-size:36px}}
+@media(max-width:900px){.picking .lefts{display:none}.strip{padding:4px 8px}.strip>.ghost{font-size:15px;line-height:1;width:72px;padding:3px 6px}.turnrow{flex-direction:column;align-items:stretch}.lefts{padding:6px 10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lefts h3{flex:0 1 74px}.left{min-height:36px}.left b{font-size:25px}}
 @media(max-width:560px){.two{grid-template-columns:1fr}.codebox button{margin-left:0;width:100%}.facs{grid-template-columns:1fr 1fr;gap:8px}.fac .fart svg{aspect-ratio:6/5}.fac h3{font-size:19px}.fac p{font-size:16px}.fac .ghost,.fac .main{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div><div id="fx" aria-live="polite"></div><div id="modal"></div>
@@ -86,7 +90,7 @@ class Game {
   // players: [{name, factions:[a,b]}]; io: {ask(p, req) -> Promise<number[]>, beat(kind, data) -> Promise}
   constructor(seed, players, io, answers = []) {
     this.rand = rng(seed); this.io = io; this.answers = answers; this.cursor = 0;
-    this.cards = {}; this.uid = 1; this.log = []; this.turn = 0; this.cur = 0; this.over = null;
+    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null;
     this.stats = { stunts: 0 }; this.asking = null; this.scoring = null; this.dead = false;
     this.players = players.map((p, i) => ({ i, name: p.name, factions: p.factions ? [...p.factions] : [], score: 0, hand: [], deck: [], discard: [], credits: [], stunts: 0, hang: 0 }));
     this.bases = []; this.baseDeck = []; this.baseDiscard = []; this.first = Math.floor(this.rand() * players.length);
@@ -161,6 +165,7 @@ class Game {
     return this.ents(b).some(e => { const f = this.def(e).guard; return f && f(this, e, c, kind, by, src); });
   }
   canMove(c, by, src) { return !this.pinned(c) && !this.guarded(c, 'move', by, src); }
+  played(p, c, where) { this.plays.push({ t: this.turn, p, id: c.id, where }); }
   say(text) { this.log.push({ n: this.log.length, t: this.turn, text }); }
   async beat(kind, data) { if (this.cursor >= this.answers.length) await this.io.beat(kind, data); }
 
@@ -297,7 +302,7 @@ class Game {
   async playCrew(p, uid, b) {
     const c = this.cards[uid]; this.pull(uid); this.reset(c); c.ctrl = p; c.at = b.uid; b.crew.push(uid);
     const P = this.players[p]; P.crewPlayed = (P.crewPlayed || 0) + 1;
-    this.say(`${this.pn(p)} plays ${this.nm(c)} at ${this.bdef(b).name}.`); await this.beat('play', { uid, id: c.id });
+    this.played(p, c, 'at ' + this.bdef(b).name); this.say(`${this.pn(p)} plays ${this.nm(c)} at ${this.bdef(b).name}.`); await this.beat('play', { uid, id: c.id });
     if (P.woozy && p === this.cur) { P.woozy = false; this.token(c, -2); }
     const d = this.def(c); if (d.arrive) await d.arrive(this, p, c, b);
     if (c.at === b.uid) await this.push(p, c, b);
@@ -315,7 +320,7 @@ class Game {
   async playStunt(p, uid, o) {
     const s = this.cards[uid], d = this.def(s); this.pull(uid); this.reset(s); s.ctrl = p; this.stats.stunts++;
     const where = o.base ? ' at ' + this.bdef(this.base(o.base)).name : o.crew ? ' on ' + this.nm(this.cards[o.crew]) : '';
-    this.say(`${this.pn(p)} plays ${this.nm(s)}${where}.`);
+    this.played(p, s, where.trim()); this.say(`${this.pn(p)} plays ${this.nm(s)}${where}.`);
     if (d.kind === 'base') { s.at = o.base; this.base(o.base).stunts.push(uid); }
     else if (d.kind === 'oncrew') { s.on = o.crew; this.cards[o.crew].att.push(uid); }
     await this.beat('stunt', { uid, id: s.id, p });
@@ -401,7 +406,7 @@ class Game {
         if (!l.length) break;
         const [u] = await this.pickCards(p, `${bd.name} is about to score. Ambush?`, l, { min: 0, hint: 'ambush' }); if (!u) break;
         acted = true; const d = this.def(this.cards[u]);
-        if (d.kind === 'crew') { if (d.swap) { const t = await this.pickCrew(p, 'Who hands over to ' + d.name + '?', x => x.at === b.uid && x.ctrl === p && x.owner === p && !this.def(x).swap, { hint: 'cost' }); this.sendHome(t, p, 'hand', 'crew'); } await this.playCrew(p, u, b); } else { this.pull(u); this.say(`${this.pn(p)} plays ${d.name}!`); await this.beat('stunt', { uid: u, id: this.cards[u].id, p }); await d.spring(this, p, b); this.players[this.cards[u].owner].discard.push(u); }
+        if (d.kind === 'crew') { if (d.swap) { const t = await this.pickCrew(p, 'Who hands over to ' + d.name + '?', x => x.at === b.uid && x.ctrl === p && x.owner === p && !this.def(x).swap, { hint: 'cost' }); this.sendHome(t, p, 'hand', 'crew'); } await this.playCrew(p, u, b); } else { this.pull(u); this.played(p, this.cards[u], 'as an ambush at ' + bd.name); this.say(`${this.pn(p)} plays ${d.name}!`); await this.beat('stunt', { uid: u, id: this.cards[u].id, p }); await d.spring(this, p, b); this.players[this.cards[u].owner].discard.push(u); }
       }
     }
     const r = this.rank(b), gains = {}; const win = r.filter(x => x.place === 0).map(x => x.p);
@@ -427,10 +432,10 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), baseDeck: this.baseDeck.length,
+      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
-      players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
+      players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
       bases: this.bases.map(b => ({ uid: b.uid, id: b.id, total: this.total(b), limit: this.limit(b), str: this.players.map(P => this.strength(P.i, b)), mixed: this.players.map(P => this.mixed(P.i, b)),
         crew: this.crewAt(b).map(c => ({ ...ent(c), pow: this.power(c), att: c.att.map(u => ent(this.cards[u])) })), stunts: b.stunts.map(u => ent(this.cards[u])) })),
       asking: this.asking ? this.asking.p : null, req: this.asking && this.asking.p === p ? this.asking : null
@@ -461,13 +466,13 @@ const sib = (g, p, me) => c => c.ctrl === p && c.at === me.at && c.uid !== me.ui
 
 const CARDS = {
   // ---------------------------------------------------------------- aliens
-  zib: { f: 'tourists', kind: 'crew', n: 2, power: 6, name: 'Orbital Boss', text: 'Arrive: You may move up to two crew of power 3 or less from other bases to here.',
+  zib: { f: 'tourists', kind: 'crew', n: 2, power: 6, name: 'Orbital Boss', text: 'Battlecry: You may move up to two crew of power 3 or less from other bases to here.',
     async arrive(g, p, c, b) { for (const t of await g.pickCrew(p, 'Bring up to two crew here', x => x.at !== b.uid && g.power(x) <= 3, { kind: 'move', src: 'crew', max: 2, hint: 'help' })) await g.move(t, b, p, 'crew'); } },
   snapper: { f: 'tourists', kind: 'crew', n: 2, power: 4, name: 'Claim Jumper', text: 'Encore: After this base scores, gain 2 points if you came first here.',
     encore(g, c, b, win) { if (win.includes(c.ctrl)) g.points(c.ctrl, 2, 'claim jumped'); } },
   suitcase: { f: 'tourists', kind: 'crew', n: 3, power: 3, name: 'Survey Drone', text: 'Once a turn: Move this to another base.',
     canUse: (g, p, c) => g.canMove(c, p, 'crew'), async use(g, p, c) { await g.moveTo(p, c); } },
-  giftshop: { f: 'tourists', kind: 'crew', n: 3, power: 3, name: 'Sample Grabber', text: 'Arrive: Look at the top three cards of your deck. Keep two and put the other on the bottom.',
+  giftshop: { f: 'tourists', kind: 'crew', n: 3, power: 3, name: 'Sample Grabber', text: 'Battlecry: Look at the top three cards of your deck. Keep two and put the other on the bottom.',
     async arrive(g, p) { const t = g.peek(p, 3); if (!t.length) return; const k = await g.pickCards(p, 'Keep two cards', t, { min: 2, max: 2 }); for (const u of t) k.includes(u) ? g.to(u, 'hand') : g.to(u, 'deck', true); } },
   valet: { f: 'tourists', kind: 'now', n: 3, name: 'Tractor-Beam Valet', text: 'Move a crew of power 4 or less to another base.',
     can: (g, p) => g.crew().some(c => g.power(c) <= 4 && g.canMove(c, p, 'stunt')),
@@ -488,13 +493,13 @@ const CARDS = {
     push: { n: 2, text: 'Each of your crew at one base gets +1 power for good.', go: async (g, p) => { const b = await g.pickBase(p, 'Which base?', x => has(g, p, x), { hint: 'mine' }); if (b) for (const c of g.mine(p, b)) g.token(c, 1); } } },
 
   // ---------------------------------------------------------------- dinosaurs
-  rexina: { f: 'gym', kind: 'crew', n: 1, power: 6, name: 'King Char', text: 'Arrive: ROOOAR! It changes nothing. He just enjoys it. Click him to hear it again.',
+  rexina: { f: 'gym', kind: 'crew', n: 1, power: 6, name: 'King Char', text: 'Battlecry: ROOOAR! It changes nothing. He just enjoys it. Click him to hear it again.',
     roar: true },
   bronto: { f: 'gym', kind: 'crew', n: 3, power: 5, name: 'Brontoburger', text: 'Always: Other players can\u2019t move this or return it to your hand.',
     guard: (g, e, c, k) => e === c && (k === 'move' || k === 'return') },
-  trike: { f: 'gym', kind: 'crew', n: 3, power: 3, name: 'Stegosteak', text: 'Arrive: You may discard a card. If you do, this gets +2 power for good.',
+  trike: { f: 'gym', kind: 'crew', n: 3, power: 3, name: 'Stegosteak', text: 'Battlecry: You may discard a card. If you do, this gets +2 power for good.',
     async arrive(g, p, c) { if (await g.discardChoice(p, 1, 'Discard a card for +2 power?', true)) g.token(c, 2); } },
-  spotter: { f: 'gym', kind: 'crew', n: 3, power: 2, name: 'Kebab Raptor', text: 'Arrive: Another of your crew here gets +1 power for good.',
+  spotter: { f: 'gym', kind: 'crew', n: 3, power: 2, name: 'Kebab Raptor', text: 'Battlecry: Another of your crew here gets +1 power for good.',
     async arrive(g, p, c) { const t = await g.pickCrew(p, 'Who gets +1 power?', sib(g, p, c), { hint: 'help' }); if (t) g.token(t, 1); } },
   shake: { f: 'gym', kind: 'now', n: 3, name: 'Extra Sauce', text: 'One of your crew gets +2 power for good.',
     can: (g, p) => g.mine(p).length > 0, async play(g, p) { const c = await g.pickCrew(p, 'Who drinks it?', x => x.ctrl === p, { hint: 'help' }); if (c) g.token(c, 2); },
@@ -516,7 +521,7 @@ const CARDS = {
     self: (g, c) => g.players[c.ctrl].hang ? 0 : 2, guard: (g, e, c, k, by, src) => e === c && src === 'stunt' },
   kage: { f: 'janitors', kind: 'crew', n: 2, power: 4, name: 'Handover Ninja', text: 'Ambush: Before a base scores, return one of your crew there to your hand and play this in its place.',
     swap: true, ambush: (g, p, b) => g.mine(p, b).some(c => c.owner === p && !g.def(c).swap) },
-  vent: { f: 'janitors', kind: 'crew', n: 3, power: 3, name: 'Vent Crawler', text: 'Arrive: Another crew here gets \u22122 power this turn. If that leaves it at 0, destroy it.',
+  vent: { f: 'janitors', kind: 'crew', n: 3, power: 3, name: 'Vent Crawler', text: 'Battlecry: Another crew here gets \u22122 power this turn. If that leaves it at 0, destroy it.',
     async arrive(g, p, c) { const t = await g.pickCrew(p, 'Drop in on whom?', x => x.at === c.at && x !== c, { kind: 'affect', src: 'crew', hint: 'harm', opt: true }); if (t) { g.temp(t, -2); if (g.power(t) === 0) await g.destroy(t, p, 'crew'); } } },
   mop: { f: 'janitors', kind: 'crew', n: 3, power: 2, name: 'Trainee', text: 'Once a turn: Return another of your crew here to your hand. Then you may play an extra crew of power 3 or less. Use only one Apprentice a turn.',
     canUse: (g, p, c) => g.players[p].mopped !== g.turn && g.mine(p, g.base(c.at)).some(x => x !== c && x.owner === p), async use(g, p, c) { g.players[p].mopped = g.turn; const t = await g.pickCrew(p, 'Return whom to your hand?', x => sib(g, p, c)(x) && x.owner === p, { hint: 'cost' }); if (t && g.sendHome(t, p, 'hand', 'crew')) g.extraCrew(p, 3); } },
@@ -535,10 +540,10 @@ const CARDS = {
     async play(g, p) { const b = await g.pickBase(p, 'Sweep which base?', undefined, { hint: 'stunts' }); for (const s of g.ents(b).filter(e => g.def(e).kind !== 'crew' && e.ctrl !== p)) { g.say(`${g.nm(s)} is swept away.`); g.removeStunt(s); } g.draw(p, 1); g.lose(p, 2); } },
 
   // ---------------------------------------------------------------- pirates
-  markdown: { f: 'bargain', kind: 'crew', n: 1, power: 5, name: 'Dock Boss', text: 'Arrive: Each other player with crew here discards a random card. Draw a card for each card discarded.',
+  markdown: { f: 'bargain', kind: 'crew', n: 1, power: 5, name: 'Dock Boss', text: 'Battlecry: Each other player with crew here discards a random card. Draw a card for each card discarded.',
     arrive(g, p, c, b) { let n = 0; for (const o of g.others(p)) if (has(g, o, b)) n += g.discardRandom(o, 1).length; g.draw(p, n); },
     push: { n: 2, text: 'Draw two cards.', go: (g, p) => g.draw(p, 2) } },
-  coupon: { f: 'bargain', kind: 'crew', n: 3, power: 4, name: 'Coupon Clerk', text: 'Arrive: You may discard a card to destroy another player\u2019s crew here with power 4 or less.',
+  coupon: { f: 'bargain', kind: 'crew', n: 3, power: 4, name: 'Coupon Clerk', text: 'Battlecry: You may discard a card to destroy another player\u2019s crew here with power 4 or less.',
     async arrive(g, p, c) { if (!g.players[p].hand.length || !g.crew().some(x => x.at === c.at && x.ctrl !== p && g.power(x) <= 4 && !g.guarded(x, 'destroy', p, 'crew'))) return; if (await g.discardChoice(p, 1, 'Discard a card to destroy a crew here?', true)) { const t = await g.pickCrew(p, 'Destroy whom?', x => x.at === c.at && x.ctrl !== p && g.power(x) <= 4, { kind: 'destroy', src: 'crew', hint: 'harm' }); if (t) await g.destroy(t, p, 'crew'); } } },
   deckhand: { f: 'bargain', kind: 'crew', n: 3, power: 2, name: 'Hardy Deckhand', text: 'Encore: After this base scores, draw two cards.',
     encore(g, c) { g.draw(c.ctrl, 2); } },
@@ -560,13 +565,13 @@ const CARDS = {
     can: (g, p) => g.mine(p).some(c => g.def(c).power <= 2), play(g, p) { for (const c of g.mine(p)) if (g.def(c).power <= 2) g.temp(c, 3); } },
 
   // ---------------------------------------------------------------- robots
-  fridge: { f: 'appliances', kind: 'crew', n: 1, power: 5, name: 'Combo-Meal Colossus', text: 'Arrive: You may play two extra crew of power 2 or less here.',
+  fridge: { f: 'appliances', kind: 'crew', n: 1, power: 5, name: 'Combo-Meal Colossus', text: 'Battlecry: You may play two extra crew of power 2 or less here.',
     arrive(g, p, c, b) { if (p === g.cur) { g.extraCrew(p, 2, b.uid); g.extraCrew(p, 2, b.uid); } } },
-  blender: { f: 'appliances', kind: 'crew', n: 2, power: 4, name: 'Unsafe Blender', text: 'Farewell: Destroy another player\u2019s crew here with power 3 or less.',
+  blender: { f: 'appliances', kind: 'crew', n: 2, power: 4, name: 'Unsafe Blender', text: 'Deathrattle: Destroy another player\u2019s crew here with power 3 or less.',
     async farewell(g, c, b, by, ctrl) { const t = await g.pickCrew(ctrl, 'The blender takes someone with it', x => x.at === b.uid && x.ctrl !== ctrl && g.power(x) <= 3, { kind: 'destroy', src: 'crew', hint: 'harm' }); if (t) await g.destroy(t, ctrl, 'crew'); } },
-  toaster: { f: 'appliances', kind: 'crew', n: 5, power: 2, name: 'Toaster Twin', text: 'Arrive: If you have another Toaster Twin in play, draw a card.',
+  toaster: { f: 'appliances', kind: 'crew', n: 5, power: 2, name: 'Toaster Twin', text: 'Battlecry: If you have another Toaster Twin in play, draw a card.',
     arrive(g, p, c) { if (g.mine(p).some(x => x.id === 'toaster' && x !== c)) g.draw(p, 1); } },
-  vac: { f: 'appliances', kind: 'crew', n: 3, power: 2, name: 'Crumb Vacuum', text: 'Arrive: If you have already played another crew this turn, draw a card. If not, you may play an extra crew of power 3 or less.',
+  vac: { f: 'appliances', kind: 'crew', n: 3, power: 2, name: 'Crumb Vacuum', text: 'Battlecry: If you have already played another crew this turn, draw a card. If not, you may play an extra crew of power 3 or less.',
     arrive(g, p) { if (g.players[p].crewPlayed > 1) g.draw(p, 1); else if (p === g.cur) g.extraCrew(p, 3); } },
   firmware: { f: 'appliances', kind: 'now', n: 2, name: 'Firmware Update', text: 'Choose a base. Each of your crew there gets +1 power for good.',
     can: (g, p) => g.mine(p).length > 0, async play(g, p, s) { const b = await g.pickBase(p, 'Update which base?', x => has(g, p, x), { hint: 'mine' }); s.aim = b.uid; for (const c of g.mine(p, b)) g.token(c, 1); },
@@ -586,9 +591,9 @@ const CARDS = {
     crewPlayed(g, e, c, b, p) { if (p !== e.ctrl) g.draw(e.ctrl, 1); } },
   toad: { f: 'loophole', kind: 'crew', n: 2, power: 5, name: 'Bouncer Toad', text: 'Always: No crew can be moved away from here.',
     pin: (g, e, c, b) => c.at === b.uid },
-  imp: { f: 'loophole', kind: 'crew', n: 3, power: 3, name: 'Lucky Imp', text: 'Arrive: Choose another player. They either gain 2 hangover or let you draw two cards.',
+  imp: { f: 'loophole', kind: 'crew', n: 3, power: 3, name: 'Lucky Imp', text: 'Battlecry: Choose another player. They either gain 2 hangover or let you draw two cards.',
     async arrive(g, p) { const o = await g.pickPlayer(p, 'Who gets the drink?'); if (await g.choose(o, `${g.pn(p)} slides you a suspicious drink`, ['Drink it (+2 hangover)', `${g.pn(p)} draws two cards`]) === 0) g.gain(o, 2); else g.draw(p, 2); } },
-  sprite: { f: 'loophole', kind: 'crew', n: 3, power: 2, name: 'Fine-Print Sprite', text: 'Farewell: The player who destroyed this gains 2 hangover.',
+  sprite: { f: 'loophole', kind: 'crew', n: 3, power: 2, name: 'Fine-Print Sprite', text: 'Deathrattle: The player who destroyed this gains 2 hangover.',
     farewell(g, c, b, by, ctrl) { if (by != null && by !== ctrl) { g.gain(by, 2); } } },
   desist: { f: 'loophole', kind: 'base', n: 2, name: 'Aisle Closed', text: 'Stays on a base. Other players can\u2019t play crew with printed power 4 or more here.',
     noCrew: (g, e, d, p) => p !== e.ctrl && d.power >= 4 },
@@ -606,10 +611,10 @@ const CARDS = {
     stuntPlayed(g, c) { g.token(c, 1); } },
   golem: { f: 'adjuncts', kind: 'crew', n: 2, power: 4, name: 'Sugar Golem', text: 'Always: +2 power on turns when you have played a stunt.',
     self: (g, c) => g.cur === c.ctrl && g.stats.stunts > 0 ? 2 : 0 },
-  owl: { f: 'adjuncts', kind: 'crew', n: 3, power: 3, name: 'Taffy Owl', text: 'Arrive: You may put a stunt from your discard pile on top of your deck.',
+  owl: { f: 'adjuncts', kind: 'crew', n: 3, power: 3, name: 'Taffy Owl', text: 'Battlecry: You may put a stunt from your discard pile on top of your deck.',
     async arrive(g, p) { const [u] = await g.pickCards(p, 'Put a stunt on top of your deck?', g.players[p].discard.filter(x => g.def(g.cards[x]).kind !== 'crew'), { min: 0 }); if (u) g.to(u, 'deck'); },
     push: { n: 1, text: 'Draw a card.', go: (g, p) => g.draw(p, 1) } },
-  grad: { f: 'adjuncts', kind: 'crew', n: 3, power: 2, name: 'Sleepless Apprentice', text: 'Arrive: Draw a card, then discard a card.',
+  grad: { f: 'adjuncts', kind: 'crew', n: 3, power: 2, name: 'Sleepless Apprentice', text: 'Battlecry: Draw a card, then discard a card.',
     async arrive(g, p) { g.draw(p, 1); await g.discardChoice(p, 1); } },
   cram: { f: 'adjuncts', kind: 'now', n: 3, name: 'Sugar Rush', text: 'Draw three cards, then discard one.', async play(g, p) { g.draw(p, 3); await g.discardChoice(p, 1); },
     push: { n: 3, text: 'You may play an extra stunt.', go: (g, p) => g.extraStunt(p) } },
@@ -624,11 +629,11 @@ const CARDS = {
     play(g, p) { if (g.stats.stunts >= 2) { g.points(p, 1, 'signature recipe'); g.draw(p, 1); } else g.draw(p, 2); } },
 
   // ---------------------------------------------------------------- zombies
-  maitre: { f: 'brunch', kind: 'crew', n: 1, power: 5, name: 'Ma\u00eetre D\u2019Eceased', text: 'Arrive: This gets +1 power for good for each different crew in your discard pile, up to +2.',
+  maitre: { f: 'brunch', kind: 'crew', n: 1, power: 5, name: 'Ma\u00eetre D\u2019Eceased', text: 'Battlecry: This gets +1 power for good for each different crew in your discard pile, up to +2.',
     arrive(g, p, c) { const n = Math.min(2, new Set(g.players[p].discard.map(u => g.cards[u].id).filter(id => CARDS[id].kind === 'crew')).size); if (n) g.token(c, n); } },
   brute: { f: 'brunch', kind: 'crew', n: 3, power: 3, name: 'Waffle-Iron Brute', text: 'Always: +1 power for every 2 hangover you have, up to +2.',
     self: (g, c) => Math.min(2, Math.floor(g.players[c.ctrl].hang / 2)) },
-  yolk: { f: 'brunch', kind: 'crew', n: 3, power: 3, name: 'Egg-Yolk Ghoul', text: 'Arrive: Put the top three cards of your deck into your discard pile. You may take a crew from among them into your hand.',
+  yolk: { f: 'brunch', kind: 'crew', n: 3, power: 3, name: 'Egg-Yolk Ghoul', text: 'Battlecry: Put the top three cards of your deck into your discard pile. You may take a crew from among them into your hand.',
     async arrive(g, p) { const t = g.peek(p, 3); for (const u of t) g.to(u, 'discard'); const [k] = await g.pickCards(p, 'Take a crew?', t.filter(u => g.def(g.cards[u]).kind === 'crew'), { min: 0 }); if (k) g.to(k, 'hand'); } },
   mimosa: { f: 'brunch', kind: 'crew', n: 3, power: 2, name: 'Mimosa Shambler', text: 'At the start of your turn, if this is in your discard pile, you may gain 1 hangover to return it to your hand. Use only one Shambler a turn.',
     async grave(g, p, l) { if (await g.yes(p, 'Gain 1 hangover to bring back a Mimosa Shambler?')) { g.gain(p, 1); g.to(l[0], 'hand'); } } },
@@ -652,7 +657,7 @@ const CARDS = {
     start(g, p, e) { for (const c of g.mine(p, g.base(e.at))) g.token(c, 1); } },
   cactus: { f: 'houseplants', kind: 'crew', n: 3, power: 3, name: 'Hug-Me Cactus', text: 'Always: +1 power for each other player with crew here.',
     self: (g, c, b) => g.others(c.ctrl).filter(o => g.mine(o, b).length).length },
-  fern: { f: 'houseplants', kind: 'crew', n: 3, power: 2, name: 'Vengeful Fern', text: 'Farewell: Another of your crew gets +2 power for good.',
+  fern: { f: 'houseplants', kind: 'crew', n: 3, power: 2, name: 'Vengeful Fern', text: 'Deathrattle: Another of your crew gets +2 power for good.',
     async farewell(g, c, b, by, ctrl) { const t = await g.pickCrew(ctrl, 'Who avenges the fern?', x => x.ctrl === ctrl, { hint: 'help' }); if (t) g.token(t, 2); } },
   sprout: { f: 'houseplants', kind: 'crew', n: 3, power: 1, name: 'Windowsill Seedling', text: 'At the start of your turn, this gets +1 power for good.', start(g, p, e) { g.token(e, 1); } },
   water: { f: 'houseplants', kind: 'now', n: 2, name: 'Finally, Water', text: 'Each of up to three of your crew gets +1 power for good. Lose 3 hangover.',
@@ -669,14 +674,14 @@ const CARDS = {
     can: (g, p) => g.mine(p).some(c => g.power(c) > g.def(c).power), play(g, p) { g.draw(p, Math.min(4, g.mine(p).filter(c => g.power(c) > g.def(c).power).length)); } },
 
   // ---------------------------------------------------------------- ghosts
-  draughty: { f: 'haunts', kind: 'crew', n: 2, power: 5, name: 'Lady Last-Call', text: 'Arrive: Take control of another player\u2019s crew here with power 2 or less.',
+  draughty: { f: 'haunts', kind: 'crew', n: 2, power: 5, name: 'Lady Last-Call', text: 'Battlecry: Take control of another player\u2019s crew here with power 2 or less.',
     async arrive(g, p, c) { const t = await g.pickCrew(p, 'Invite whom to stay?', x => x.at === c.at && x.ctrl !== p && g.power(x) <= 2, { kind: 'affect', src: 'crew', hint: 'harm' }); if (t) { t.ctrl = p; g.say(`${g.nm(t)} now works for ${g.pn(p)}.`); } },
     push: { n: 3, text: 'Take control of another one.', can: (g, p, c) => g.crew().some(x => x.at === c.at && x.ctrl !== p && g.power(x) <= 2 && !g.guarded(x, 'affect', p, 'crew')), go: async (g, p, c) => { const t = await g.pickCrew(p, 'Invite whom to stay?', x => x.at === c.at && x.ctrl !== p && g.power(x) <= 2, { kind: 'affect', src: 'crew', hint: 'harm' }); if (t) { t.ctrl = p; g.say(`${g.nm(t)} now works for ${g.pn(p)}.`); } } } },
   coldspot: { f: 'haunts', kind: 'crew', n: 3, power: 3, name: 'Freezer Wisp', text: 'Always: +1 power for each other player with more hangover than you.',
     self: (g, c) => g.others(c.ctrl).filter(o => g.players[o].hang > g.players[c.ctrl].hang).length },
-  auntie: { f: 'haunts', kind: 'crew', n: 2, power: 3, name: 'Tidy-Up Auntie', text: 'Arrive: Choose another crew here. Remove all its power changes and destroy all stunts on it.',
+  auntie: { f: 'haunts', kind: 'crew', n: 2, power: 3, name: 'Tidy-Up Auntie', text: 'Battlecry: Choose another crew here. Remove all its power changes and destroy all stunts on it.',
     async arrive(g, p, c) { const t = await g.pickCrew(p, 'Tidy up whom?', x => x.at === c.at && x !== c && (x.tok || x.temp || x.att.length), { kind: 'affect', src: 'crew', hint: 'tidy', opt: true }); if (t) { t.tok = t.temp = 0; for (const u of [...t.att]) g.removeStunt(g.cards[u]); g.say(`${g.nm(t)} is tidied up.`); } } },
-  sheet: { f: 'haunts', kind: 'crew', n: 3, power: 2, name: 'Bedsheet Beginner', text: 'Farewell: You may discard a card to return this to your hand.',
+  sheet: { f: 'haunts', kind: 'crew', n: 3, power: 2, name: 'Bedsheet Beginner', text: 'Deathrattle: You may discard a card to return this to your hand.',
     async farewell(g, c, b, by, ctrl) { if (g.players[c.owner].discard.includes(c.uid) && ctrl === c.owner && await g.discardChoice(ctrl, 1, 'Discard a card to get Bedsheet Beginner back?', true)) g.to(c.uid, 'hand'); } },
   possess: { f: 'haunts', kind: 'oncrew', n: 2, name: 'Borrowed Body', text: 'Stays on another player\u2019s crew of power 3 or less. You control it. Destroy this at the start of your turn.',
     ok: (g, p, c) => c.ctrl !== p && g.power(c) <= 3, play(g, p, s, o) { const c = g.cards[o.crew]; c.ctrl = p; }, start(g, p, e) { g.removeStunt(e); }, removed(g, s, host) { if (host && host.at) { host.ctrl = host.owner; g.say(`${g.nm(host)} comes to its senses.`); } } },
@@ -695,9 +700,9 @@ const CARDS = {
   duchess: { f: 'teatime', kind: 'crew', n: 2, power: 5, name: 'Duchess of Espresso', text: 'Always: +1 power for each stunt you have in play.', self: (g, c) => g.myStunts(c.ctrl).length },
   butler: { f: 'teatime', kind: 'crew', n: 3, power: 3, name: 'Boiler Butler', text: 'Always: +1 power for each stunt on this base, no matter whose.',
     self: (g, c, b) => b.stunts.length },
-  pilot: { f: 'teatime', kind: 'crew', n: 2, power: 3, name: 'Monocled Roaster', text: 'Arrive: You may take a stunt that stays on bases from your discard pile and put it here.',
+  pilot: { f: 'teatime', kind: 'crew', n: 2, power: 3, name: 'Monocled Roaster', text: 'Battlecry: You may take a stunt that stays on bases from your discard pile and put it here.',
     async arrive(g, p, c, b) { const [u] = await g.pickCards(p, 'Rebuild a contraption here?', g.players[p].discard.filter(x => g.def(g.cards[x]).kind === 'base'), { min: 0 }); if (u) { const s = g.cards[u]; g.pull(u); g.reset(s); s.ctrl = p; s.at = b.uid; b.stunts.push(u); g.say(`${g.nm(s)} is rebuilt.`); } } },
-  mechanic: { f: 'teatime', kind: 'crew', n: 3, power: 3, name: 'Scone Fixer', text: 'Arrive: You may destroy one of your stunts here. If you do, this gets +3 power for good and you draw a card.',
+  mechanic: { f: 'teatime', kind: 'crew', n: 3, power: 3, name: 'Scone Fixer', text: 'Battlecry: You may destroy one of your stunts here. If you do, this gets +3 power for good and you draw a card.',
     async arrive(g, p, c, b) { const [u] = await g.pickCards(p, 'Scrap a stunt here for +2 power and a card?', b.stunts.filter(x => g.cards[x].ctrl === p), { min: 0, hint: 'cost' }); if (u) { g.removeStunt(g.cards[u]); g.token(c, 3); g.draw(p, 1); } } },
   crumpet: { f: 'teatime', kind: 'base', n: 2, name: 'Crumpet Cannon', text: 'Stays on a base. Once a turn: A crew here gets \u22123 power this turn.',
     canUse: (g, p, e) => g.crewAt(g.base(e.at)).some(c => c.ctrl !== p && !g.guarded(c, 'affect', p, 'stunt')), async use(g, p, e) { const c = await g.pickCrew(p, 'Fire at whom?', x => x.at === e.at && x.ctrl !== p, { kind: 'affect', src: 'stunt', hint: 'harm' }); if (c) g.temp(c, -3); } },
@@ -713,9 +718,9 @@ const CARDS = {
 
   // ---------------------------------------------------------------- bear cavalry
   marshal: { f: 'hussars', kind: 'crew', n: 1, power: 5, name: 'Marshal Honeypaw', text: 'Always: Your other crew here have +1 power.', aura: (g, e, c) => c.ctrl === e.ctrl && c !== e ? 1 : 0 },
-  grizzly: { f: 'hussars', kind: 'crew', n: 3, power: 5, name: 'Frostbite Lancer', text: 'Arrive: Every other player\u2019s crew here with less power than this gets \u22121 power for good.',
+  grizzly: { f: 'hussars', kind: 'crew', n: 3, power: 5, name: 'Frostbite Lancer', text: 'Battlecry: Every other player\u2019s crew here with less power than this gets \u22121 power for good.',
     arrive(g, p, c, b) { for (const x of g.crewAt(b)) if (x.ctrl !== p && g.power(x) < g.power(c) && !g.guarded(x, 'affect', p, 'crew')) g.token(x, -1); } },
-  quarter: { f: 'hussars', kind: 'crew', n: 2, power: 3, name: 'Honey Quartermaster', text: 'Arrive: You may move one of your crew from another base to here.',
+  quarter: { f: 'hussars', kind: 'crew', n: 2, power: 3, name: 'Honey Quartermaster', text: 'Battlecry: You may move one of your crew from another base to here.',
     async arrive(g, p, c, b) { const t = await g.pickCrew(p, 'Call in one of your crew?', x => x.ctrl === p && x.at !== c.at, { kind: 'move', src: 'crew', hint: 'help', opt: true }); if (t) await g.move(t, b, p, 'crew'); },
     push: { n: 2, text: 'This gets +2 power for good.', go: (g, p, c) => g.token(c, 2) } },
   scout: { f: 'hussars', kind: 'crew', n: 4, power: 2, name: 'Salmon Scout', text: 'Always: After this moves, it gets +2 power for good.', moved(g, c) { g.token(c, 2); } },
@@ -1221,7 +1226,7 @@ let link = null, lob = null, V = null, seats = [], ask = 0, sent = -1, sel = nul
 
 // ---------- cards
 const KIND = { now: 'One-off stunt', base: 'Stays on a base', oncrew: 'Stays on a crew', crew: 'Crew' };
-const rule = t => esc(t).replace(/^(Arrive|Always|Once a turn|Ambush|Encore|Farewell|Stays on [^.]*\.)/, '<b>$1</b>').replace(/(Once a turn:|Farewell:)/, '<b>$1</b>').replace(/<b><b>(.*?)<\/b><\/b>/, '<b>$1</b>');
+const rule = t => esc(t).replace(/^(Battlecry|Always|Once a turn|Ambush|Encore|Deathrattle|Stays on [^.]*\.)/, '<b>$1</b>').replace(/(Once a turn:|Deathrattle:)/, '<b>$1</b>').replace(/<b><b>(.*?)<\/b><\/b>/, '<b>$1</b>');
 function bigCard(id, pow) {
   const d = CARDS[id];
   if (!d) return baseCard(id);
@@ -1279,7 +1284,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
-<section><h3>Words on cards</h3><p><b>Arrive</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Farewell</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
+<section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.entries(FACTIONS).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('') + `<button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
   const body = f === 'bases' ? Object.keys(BASES).map(baseCard).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
@@ -1345,9 +1350,8 @@ function prompt(t) {
   if (!q) return `<p>${V.asking != null && V.asking !== V.me ? `Waiting for <b style="color:${PC[V.asking]}">${esc(V.players[V.asking].name)}</b>${seats[V.asking] && !seats[V.asking].on ? ' (disconnected)' : ''}` : '\u2026'}</p>${lob && lob.me === 0 && V.asking != null && seats[V.asking] && !seats[V.asking].on && !seats[V.asking].bot ? `<button class="main" data-do="stand" data-i="${V.asking}">Let the computer play for them</button>` : ''}`;
   if (q.type === 'main') {
     if (sel) { const d = CARDS[V.hand.find(c => c.uid === sel).id]; return `<p>${t.now !== undefined ? `Play <b>${esc(d.name)}</b>?` : t.hand.has(sel) ? `<b>${esc(d.name)}</b>: choose ${d.kind === 'oncrew' ? 'a crew' : 'a base'}` : `<b>${esc(d.name)}</b>: ${d.ambush && d.kind === 'now' ? 'play it when a base is about to score' : 'can\u2019t be played right now'}`}</p>${t.now !== undefined ? `<button class="main" data-do="ans" data-a="${t.now}">Play it</button>` : ''}<button class="ghost" data-do="unsel">Back</button>${narrow() ? `<p class="read">${rule(d.text)}${d.push ? ` <span class="pushword">Push ${d.push.n}</span> ${esc(d.push.text)}` : ''}</p>` : ''}`; }
-    const cr = V.credits, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
-    const left = [cr.length ? `${cr.length} crew${cr.every(k => k.max < 99) ? ` (power ${Math.max(...cr.map(k => k.max))} or less)` : ''}` : '', V.stunts ? `${V.stunts} stunt${V.stunts > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
-    return `<p><b>Your turn.</b> ${left ? 'You can play ' + left + '.' : 'No plays left.'}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
+    const none = !V.credits.length && !V.stunts, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
+    return `<p><b>Your turn.</b> ${none ? 'No cards left to play.' : 'Pick a card from your hand.'}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
   }
   if (q.type === 'crew' || q.type === 'base') return `<p><b>${esc(q.title)}</b></p>${q.max > 1 ? `<button class="main" data-do="done" ${picked.length < q.min ? 'disabled' : ''}>${picked.length ? 'Done (' + picked.length + ')' : 'Nobody'}</button>` : q.min === 0 ? `<button class="ghost" data-do="none">Skip</button>` : ''}`;
   return `<p><b>${esc(q.title)}</b></p>${hidden ? `<button class="main" data-do="show">Choose</button>` : ''}`;
@@ -1362,8 +1366,28 @@ function chooser() {
 function table() {
   const t = targets(), me = V.players[V.me], q = myReq();
   return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
+  ${playedStrip()}
   <div class="mid"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><div id="peek">${peek()}</div><ol class="log">${logLines()}</ol></aside></div>
-  <footer class="${q ? 'live' : ''}"><div class="prompt" aria-live="polite">${prompt(t)}</div><div class="hand">${V.hand.map(c => `<button class="hc ${sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+  <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel ? 'picking' : ''}">${playsLeft(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+}
+// Every card played so far, newest first, in groups of one player's turn.
+function playGroups() {
+  const out = []; for (const c of [...V.plays].reverse()) { const g = out[out.length - 1]; if (g && g.p === c.p && g.t === c.t) g.cards.push(c); else out.push({ p: c.p, t: c.t, cards: [c] }); } return out;
+}
+function playedStrip() {
+  const gs = playGroups().slice(0, 12);
+  return `<section class="strip" aria-label="Cards played, newest first"><button class="ghost" data-do="history">Played cards</button><div class="striprow">${gs.map(g => `<div class="pg" style="--p:${PC[g.p]}"><b>${g.p === V.me ? 'You' : esc(V.players[g.p].name)}${g.t === V.turn ? '<small>now</small>' : ''}</b>${g.cards.map(c => `<button class="pc" data-do="seen" data-id="${c.id}" style="--c:${FACTIONS[CARDS[c.id].f].c}" title="${esc(CARDS[c.id].name + ' ' + c.where)}">${artFor(c.id)}<span>${esc(CARDS[c.id].name)}</span></button>`).join('')}</div>`).join('') || '<p class="hint">Cards show up here as they are played, newest first.</p>'}</div></section>`;
+}
+function history_() {
+  modal(`<h2>Played cards</h2><p class="hint">Newest first.</p>${playGroups().map(g => `<section class="hist" style="--p:${PC[g.p]}"><h3>${g.p === V.me ? 'You' : esc(V.players[g.p].name)}, turn ${g.t}</h3><div class="gal">${g.cards.map(c => `<div class="copies">${bigCard(c.id)}<small>${esc(c.where) || 'one-off'}</small></div>`).join('')}</div></section>`).join('') || '<p class="hint">Nothing yet.</p>'}`, 'wide');
+}
+// What the player whose turn it is can still do.
+const EGG = '<svg viewBox="0 0 60 54" aria-hidden="true"><path d="M4 30Q-2 12 16 11Q24-2 38 6Q56 4 56 24Q64 42 44 45Q30 58 18 47Q2 48 4 30Z" fill="#fff"/><circle cx="30" cy="27" r="16" fill="#ffc21f"/></svg>', BOLT = '<svg viewBox="0 0 60 54" aria-hidden="true"><path d="M34 2L12 31H27L22 52L48 21H32Z" fill="#ffc94a"/></svg>', HANDY = '<svg viewBox="0 0 60 54" aria-hidden="true"><circle cx="30" cy="27" r="22" fill="none" stroke="#7dffb0" stroke-width="6"/><path d="M24 16L42 27L24 38Z" fill="#7dffb0"/></svg>';
+function playsLeft(q) {
+  if (V.over != null || V.scoring) return ''; const P = V.players[V.cur], cr = P.credits, tile = (icon, n, word, note, cls = '') => `<div class="left ${n ? '' : 'none'} ${cls}">${icon}<b>${n}</b><span>${word}${note ? `<small>${note}</small>` : ''}</span></div>`;
+  const lim = cr.filter(k => k.max < 99 || k.base).map(k => { const b = k.base && V.bases.find(x => x.uid === k.base); return `1 only ${k.max < 99 ? 'with power ' + k.max + ' or less' : ''}${k.max < 99 && b ? ', ' : ''}${b ? 'at ' + esc(BASES[b.id].name) : ''}`; });
+  const use = q && q.type === 'main' ? q.opts.filter(o => o.k === 'use').length : 0;
+  return `<div class="lefts" role="group" aria-label="Still to play this turn" style="--p:${PC[P.i]}"><h3>${P.i === V.me ? 'You can still play' : esc(P.name) + ' can still play'}</h3><div>${tile(EGG, cr.length, 'crew', [...new Set(lim)].map(x => lim.length > 1 && lim.filter(y => y === x).length > 1 ? x.replace('1', lim.filter(y => y === x).length) : x).join('; '))}${tile(BOLT, P.stunts, P.stunts === 1 ? 'stunt' : 'stunts')}${use ? tile(HANDY, use, use === 1 ? 'ability' : 'abilities') : ''}</div></div>`;
 }
 const logLines = () => V.log.slice(-40).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${esc(l.text)}</li>`).join('');
 const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : '<p class="hint">Point at a card to read it here.</p>'; };
@@ -1376,7 +1400,7 @@ function results() {
 let shownOver = false;
 function draw() {
   const app = $('#app'), old = {}; const keep = document.activeElement, kid = keep && keep.id, val = kid && keep.value;
-  const scroll = {}; for (const s of ['.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
+  const scroll = {}; for (const s of ['.striprow', '.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
   const rowsTop = [...document.querySelectorAll('.base')].map(b => [b.dataset.uid, b.scrollTop]);
   app.querySelectorAll('.mini[data-uid],.hc[data-uid]').forEach(x => { old[x.dataset.uid] = x.getBoundingClientRect(); });
   document.body.dataset.at = !lob ? 'home' : !V ? 'lobby' : !V.ready ? 'draft' : 'table';
@@ -1407,6 +1431,7 @@ const DO = {
   ans: d => answer([+d.a]), done: () => answer([...picked]), none: () => answer([]), hide: () => { hidden = true; draw(); }, show: () => { hidden = false; draw(); }, unsel: () => { sel = null; draw(); }, results, log: () => modal(`<h2>What happened</h2><ol class="log">${logLines()}</ol>`),
   pick: d => { const q = myReq(), i = +d.a; if (!q) return; if (q.max === 1) picked = picked[0] === i ? [] : [i]; else if (picked.includes(i)) picked = picked.filter(x => x !== i); else if (picked.length < q.max) picked.push(i); draw(); },
   hand: d => { const u = +d.uid, q = myReq(); focusCard = { id: d.id }; if (!q || q.type !== 'main') { if (narrow()) modal(bigCard(d.id), 'one'); else draw(); return; } sel = sel === u ? null : u; draw(); },
+  history: history_, seen: d => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   look: d => { focusCard = { id: d.id }; if (narrow()) modal(baseCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   base: d => { const t = targets(), i = t.base[d.uid]; if (i !== undefined) answer([i]); },
   crew: d => {

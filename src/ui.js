@@ -7,7 +7,7 @@ let link = null, lob = null, V = null, seats = [], ask = 0, sent = -1, sel = nul
 
 // ---------- cards
 const KIND = { now: 'One-off stunt', base: 'Stays on a base', oncrew: 'Stays on a crew', crew: 'Crew' };
-const rule = t => esc(t).replace(/^(Arrive|Always|Once a turn|Ambush|Encore|Farewell|Stays on [^.]*\.)/, '<b>$1</b>').replace(/(Once a turn:|Farewell:)/, '<b>$1</b>').replace(/<b><b>(.*?)<\/b><\/b>/, '<b>$1</b>');
+const rule = t => esc(t).replace(/^(Battlecry|Always|Once a turn|Ambush|Encore|Deathrattle|Stays on [^.]*\.)/, '<b>$1</b>').replace(/(Once a turn:|Deathrattle:)/, '<b>$1</b>').replace(/<b><b>(.*?)<\/b><\/b>/, '<b>$1</b>');
 function bigCard(id, pow) {
   const d = CARDS[id];
   if (!d) return baseCard(id);
@@ -65,7 +65,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
-<section><h3>Words on cards</h3><p><b>Arrive</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Farewell</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
+<section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.entries(FACTIONS).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('') + `<button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
   const body = f === 'bases' ? Object.keys(BASES).map(baseCard).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
@@ -131,9 +131,8 @@ function prompt(t) {
   if (!q) return `<p>${V.asking != null && V.asking !== V.me ? `Waiting for <b style="color:${PC[V.asking]}">${esc(V.players[V.asking].name)}</b>${seats[V.asking] && !seats[V.asking].on ? ' (disconnected)' : ''}` : '\u2026'}</p>${lob && lob.me === 0 && V.asking != null && seats[V.asking] && !seats[V.asking].on && !seats[V.asking].bot ? `<button class="main" data-do="stand" data-i="${V.asking}">Let the computer play for them</button>` : ''}`;
   if (q.type === 'main') {
     if (sel) { const d = CARDS[V.hand.find(c => c.uid === sel).id]; return `<p>${t.now !== undefined ? `Play <b>${esc(d.name)}</b>?` : t.hand.has(sel) ? `<b>${esc(d.name)}</b>: choose ${d.kind === 'oncrew' ? 'a crew' : 'a base'}` : `<b>${esc(d.name)}</b>: ${d.ambush && d.kind === 'now' ? 'play it when a base is about to score' : 'can\u2019t be played right now'}`}</p>${t.now !== undefined ? `<button class="main" data-do="ans" data-a="${t.now}">Play it</button>` : ''}<button class="ghost" data-do="unsel">Back</button>${narrow() ? `<p class="read">${rule(d.text)}${d.push ? ` <span class="pushword">Push ${d.push.n}</span> ${esc(d.push.text)}` : ''}</p>` : ''}`; }
-    const cr = V.credits, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
-    const left = [cr.length ? `${cr.length} crew${cr.every(k => k.max < 99) ? ` (power ${Math.max(...cr.map(k => k.max))} or less)` : ''}` : '', V.stunts ? `${V.stunts} stunt${V.stunts > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
-    return `<p><b>Your turn.</b> ${left ? 'You can play ' + left + '.' : 'No plays left.'}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
+    const none = !V.credits.length && !V.stunts, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
+    return `<p><b>Your turn.</b> ${none ? 'No cards left to play.' : 'Pick a card from your hand.'}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
   }
   if (q.type === 'crew' || q.type === 'base') return `<p><b>${esc(q.title)}</b></p>${q.max > 1 ? `<button class="main" data-do="done" ${picked.length < q.min ? 'disabled' : ''}>${picked.length ? 'Done (' + picked.length + ')' : 'Nobody'}</button>` : q.min === 0 ? `<button class="ghost" data-do="none">Skip</button>` : ''}`;
   return `<p><b>${esc(q.title)}</b></p>${hidden ? `<button class="main" data-do="show">Choose</button>` : ''}`;
@@ -148,8 +147,28 @@ function chooser() {
 function table() {
   const t = targets(), me = V.players[V.me], q = myReq();
   return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
+  ${playedStrip()}
   <div class="mid"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><div id="peek">${peek()}</div><ol class="log">${logLines()}</ol></aside></div>
-  <footer class="${q ? 'live' : ''}"><div class="prompt" aria-live="polite">${prompt(t)}</div><div class="hand">${V.hand.map(c => `<button class="hc ${sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+  <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel ? 'picking' : ''}">${playsLeft(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+}
+// Every card played so far, newest first, in groups of one player's turn.
+function playGroups() {
+  const out = []; for (const c of [...V.plays].reverse()) { const g = out[out.length - 1]; if (g && g.p === c.p && g.t === c.t) g.cards.push(c); else out.push({ p: c.p, t: c.t, cards: [c] }); } return out;
+}
+function playedStrip() {
+  const gs = playGroups().slice(0, 12);
+  return `<section class="strip" aria-label="Cards played, newest first"><button class="ghost" data-do="history">Played cards</button><div class="striprow">${gs.map(g => `<div class="pg" style="--p:${PC[g.p]}"><b>${g.p === V.me ? 'You' : esc(V.players[g.p].name)}${g.t === V.turn ? '<small>now</small>' : ''}</b>${g.cards.map(c => `<button class="pc" data-do="seen" data-id="${c.id}" style="--c:${FACTIONS[CARDS[c.id].f].c}" title="${esc(CARDS[c.id].name + ' ' + c.where)}">${artFor(c.id)}<span>${esc(CARDS[c.id].name)}</span></button>`).join('')}</div>`).join('') || '<p class="hint">Cards show up here as they are played, newest first.</p>'}</div></section>`;
+}
+function history_() {
+  modal(`<h2>Played cards</h2><p class="hint">Newest first.</p>${playGroups().map(g => `<section class="hist" style="--p:${PC[g.p]}"><h3>${g.p === V.me ? 'You' : esc(V.players[g.p].name)}, turn ${g.t}</h3><div class="gal">${g.cards.map(c => `<div class="copies">${bigCard(c.id)}<small>${esc(c.where) || 'one-off'}</small></div>`).join('')}</div></section>`).join('') || '<p class="hint">Nothing yet.</p>'}`, 'wide');
+}
+// What the player whose turn it is can still do.
+const EGG = '<svg viewBox="0 0 60 54" aria-hidden="true"><path d="M4 30Q-2 12 16 11Q24-2 38 6Q56 4 56 24Q64 42 44 45Q30 58 18 47Q2 48 4 30Z" fill="#fff"/><circle cx="30" cy="27" r="16" fill="#ffc21f"/></svg>', BOLT = '<svg viewBox="0 0 60 54" aria-hidden="true"><path d="M34 2L12 31H27L22 52L48 21H32Z" fill="#ffc94a"/></svg>', HANDY = '<svg viewBox="0 0 60 54" aria-hidden="true"><circle cx="30" cy="27" r="22" fill="none" stroke="#7dffb0" stroke-width="6"/><path d="M24 16L42 27L24 38Z" fill="#7dffb0"/></svg>';
+function playsLeft(q) {
+  if (V.over != null || V.scoring) return ''; const P = V.players[V.cur], cr = P.credits, tile = (icon, n, word, note, cls = '') => `<div class="left ${n ? '' : 'none'} ${cls}">${icon}<b>${n}</b><span>${word}${note ? `<small>${note}</small>` : ''}</span></div>`;
+  const lim = cr.filter(k => k.max < 99 || k.base).map(k => { const b = k.base && V.bases.find(x => x.uid === k.base); return `1 only ${k.max < 99 ? 'with power ' + k.max + ' or less' : ''}${k.max < 99 && b ? ', ' : ''}${b ? 'at ' + esc(BASES[b.id].name) : ''}`; });
+  const use = q && q.type === 'main' ? q.opts.filter(o => o.k === 'use').length : 0;
+  return `<div class="lefts" role="group" aria-label="Still to play this turn" style="--p:${PC[P.i]}"><h3>${P.i === V.me ? 'You can still play' : esc(P.name) + ' can still play'}</h3><div>${tile(EGG, cr.length, 'crew', [...new Set(lim)].map(x => lim.length > 1 && lim.filter(y => y === x).length > 1 ? x.replace('1', lim.filter(y => y === x).length) : x).join('; '))}${tile(BOLT, P.stunts, P.stunts === 1 ? 'stunt' : 'stunts')}${use ? tile(HANDY, use, use === 1 ? 'ability' : 'abilities') : ''}</div></div>`;
 }
 const logLines = () => V.log.slice(-40).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${esc(l.text)}</li>`).join('');
 const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : '<p class="hint">Point at a card to read it here.</p>'; };
@@ -162,7 +181,7 @@ function results() {
 let shownOver = false;
 function draw() {
   const app = $('#app'), old = {}; const keep = document.activeElement, kid = keep && keep.id, val = kid && keep.value;
-  const scroll = {}; for (const s of ['.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
+  const scroll = {}; for (const s of ['.striprow', '.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
   const rowsTop = [...document.querySelectorAll('.base')].map(b => [b.dataset.uid, b.scrollTop]);
   app.querySelectorAll('.mini[data-uid],.hc[data-uid]').forEach(x => { old[x.dataset.uid] = x.getBoundingClientRect(); });
   document.body.dataset.at = !lob ? 'home' : !V ? 'lobby' : !V.ready ? 'draft' : 'table';
@@ -193,6 +212,7 @@ const DO = {
   ans: d => answer([+d.a]), done: () => answer([...picked]), none: () => answer([]), hide: () => { hidden = true; draw(); }, show: () => { hidden = false; draw(); }, unsel: () => { sel = null; draw(); }, results, log: () => modal(`<h2>What happened</h2><ol class="log">${logLines()}</ol>`),
   pick: d => { const q = myReq(), i = +d.a; if (!q) return; if (q.max === 1) picked = picked[0] === i ? [] : [i]; else if (picked.includes(i)) picked = picked.filter(x => x !== i); else if (picked.length < q.max) picked.push(i); draw(); },
   hand: d => { const u = +d.uid, q = myReq(); focusCard = { id: d.id }; if (!q || q.type !== 'main') { if (narrow()) modal(bigCard(d.id), 'one'); else draw(); return; } sel = sel === u ? null : u; draw(); },
+  history: history_, seen: d => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   look: d => { focusCard = { id: d.id }; if (narrow()) modal(baseCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   base: d => { const t = targets(), i = t.base[d.uid]; if (i !== undefined) answer([i]); },
   crew: d => {

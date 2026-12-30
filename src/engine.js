@@ -16,7 +16,7 @@ class Game {
   // players: [{name, factions:[a,b]}]; io: {ask(p, req) -> Promise<number[]>, beat(kind, data) -> Promise}
   constructor(seed, players, io, answers = []) {
     this.rand = rng(seed); this.io = io; this.answers = answers; this.cursor = 0;
-    this.cards = {}; this.uid = 1; this.log = []; this.turn = 0; this.cur = 0; this.over = null;
+    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null;
     this.stats = { stunts: 0 }; this.asking = null; this.scoring = null; this.dead = false;
     this.players = players.map((p, i) => ({ i, name: p.name, factions: p.factions ? [...p.factions] : [], score: 0, hand: [], deck: [], discard: [], credits: [], stunts: 0, hang: 0 }));
     this.bases = []; this.baseDeck = []; this.baseDiscard = []; this.first = Math.floor(this.rand() * players.length);
@@ -91,6 +91,7 @@ class Game {
     return this.ents(b).some(e => { const f = this.def(e).guard; return f && f(this, e, c, kind, by, src); });
   }
   canMove(c, by, src) { return !this.pinned(c) && !this.guarded(c, 'move', by, src); }
+  played(p, c, where) { this.plays.push({ t: this.turn, p, id: c.id, where }); }
   say(text) { this.log.push({ n: this.log.length, t: this.turn, text }); }
   async beat(kind, data) { if (this.cursor >= this.answers.length) await this.io.beat(kind, data); }
 
@@ -227,7 +228,7 @@ class Game {
   async playCrew(p, uid, b) {
     const c = this.cards[uid]; this.pull(uid); this.reset(c); c.ctrl = p; c.at = b.uid; b.crew.push(uid);
     const P = this.players[p]; P.crewPlayed = (P.crewPlayed || 0) + 1;
-    this.say(`${this.pn(p)} plays ${this.nm(c)} at ${this.bdef(b).name}.`); await this.beat('play', { uid, id: c.id });
+    this.played(p, c, 'at ' + this.bdef(b).name); this.say(`${this.pn(p)} plays ${this.nm(c)} at ${this.bdef(b).name}.`); await this.beat('play', { uid, id: c.id });
     if (P.woozy && p === this.cur) { P.woozy = false; this.token(c, -2); }
     const d = this.def(c); if (d.arrive) await d.arrive(this, p, c, b);
     if (c.at === b.uid) await this.push(p, c, b);
@@ -245,7 +246,7 @@ class Game {
   async playStunt(p, uid, o) {
     const s = this.cards[uid], d = this.def(s); this.pull(uid); this.reset(s); s.ctrl = p; this.stats.stunts++;
     const where = o.base ? ' at ' + this.bdef(this.base(o.base)).name : o.crew ? ' on ' + this.nm(this.cards[o.crew]) : '';
-    this.say(`${this.pn(p)} plays ${this.nm(s)}${where}.`);
+    this.played(p, s, where.trim()); this.say(`${this.pn(p)} plays ${this.nm(s)}${where}.`);
     if (d.kind === 'base') { s.at = o.base; this.base(o.base).stunts.push(uid); }
     else if (d.kind === 'oncrew') { s.on = o.crew; this.cards[o.crew].att.push(uid); }
     await this.beat('stunt', { uid, id: s.id, p });
@@ -331,7 +332,7 @@ class Game {
         if (!l.length) break;
         const [u] = await this.pickCards(p, `${bd.name} is about to score. Ambush?`, l, { min: 0, hint: 'ambush' }); if (!u) break;
         acted = true; const d = this.def(this.cards[u]);
-        if (d.kind === 'crew') { if (d.swap) { const t = await this.pickCrew(p, 'Who hands over to ' + d.name + '?', x => x.at === b.uid && x.ctrl === p && x.owner === p && !this.def(x).swap, { hint: 'cost' }); this.sendHome(t, p, 'hand', 'crew'); } await this.playCrew(p, u, b); } else { this.pull(u); this.say(`${this.pn(p)} plays ${d.name}!`); await this.beat('stunt', { uid: u, id: this.cards[u].id, p }); await d.spring(this, p, b); this.players[this.cards[u].owner].discard.push(u); }
+        if (d.kind === 'crew') { if (d.swap) { const t = await this.pickCrew(p, 'Who hands over to ' + d.name + '?', x => x.at === b.uid && x.ctrl === p && x.owner === p && !this.def(x).swap, { hint: 'cost' }); this.sendHome(t, p, 'hand', 'crew'); } await this.playCrew(p, u, b); } else { this.pull(u); this.played(p, this.cards[u], 'as an ambush at ' + bd.name); this.say(`${this.pn(p)} plays ${d.name}!`); await this.beat('stunt', { uid: u, id: this.cards[u].id, p }); await d.spring(this, p, b); this.players[this.cards[u].owner].discard.push(u); }
       }
     }
     const r = this.rank(b), gains = {}; const win = r.filter(x => x.place === 0).map(x => x.p);
@@ -357,10 +358,10 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), baseDeck: this.baseDeck.length,
+      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
-      players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
+      players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
       bases: this.bases.map(b => ({ uid: b.uid, id: b.id, total: this.total(b), limit: this.limit(b), str: this.players.map(P => this.strength(P.i, b)), mixed: this.players.map(P => this.mixed(P.i, b)),
         crew: this.crewAt(b).map(c => ({ ...ent(c), pow: this.power(c), att: c.att.map(u => ent(this.cards[u])) })), stunts: b.stunts.map(u => ent(this.cards[u])) })),
       asking: this.asking ? this.asking.p : null, req: this.asking && this.asking.p === p ? this.asking : null
