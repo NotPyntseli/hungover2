@@ -261,7 +261,7 @@ class Game {
       const id = this.cards[u].id, d = CARDS[id];
       if (d.kind === 'crew') { for (const b of this.bases) if (P.credits.some(k => d.power <= k.max && (!k.base || k.base === b.uid)) && this.canPlay(p, id, b)) out.push({ k: 'play', uid: u, base: b.uid }); }
       else if (P.stunts > 0) {
-        if (d.kind === 'now') { if (!d.can || d.can(this, p)) out.push({ k: 'play', uid: u }); }
+        if (d.kind === 'now') { if (!d.can || d.can(this, p)) out.push({ k: 'play', uid: u, aims: d.where && this.bases.filter(b => d.where(this, p, b)).map(b => b.uid) }); }
         else if (d.kind === 'base') { for (const b of this.bases) if (this.canPlay(p, id, b)) out.push({ k: 'play', uid: u, base: b.uid }); }
         else for (const c of this.crew()) if ((!d.ok || d.ok(this, p, c)) && !this.guarded(c, 'affect', p, 'stunt')) out.push({ k: 'play', uid: u, crew: c.uid });
       }
