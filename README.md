@@ -1,0 +1,6 @@
+# Hungover
+A 2-4 player online card game in one page. `node build.js` joins `src/` into `dist/index.html`; open that file or host it anywhere. The build also copies the page to `docs/`, which GitHub Pages serves.
+
+- `src/engine.js` rules, `src/cards.js` cards, bases and factions, `src/art.js` every picture, `src/net.js` online play, `src/ui.js` + `src/style.css` the screens
+- `node test/sim.js 900` plays simulated games and prints faction win rates; `node test/online.js 4` plays a full online game in separate browsers
+- The host's browser runs the game. PeerJS (MIT) introduces the players by table code, then they talk directly.

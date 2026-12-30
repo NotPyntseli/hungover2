@@ -1,0 +1,220 @@
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const PC = ['#ff7a66', '#ffd24a', '#55d6c2', '#c3a6ff'];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const CAN_ONLINE = !window.claude && typeof Peer !== 'undefined';
+let link = null, lob = null, V = null, seats = [], ask = 0, sent = -1, sel = null, picked = [], notice = '', linkState = '', hidden = false, focusCard = null, lastTurn = null;
+
+// ---------- cards
+const KIND = { now: 'One-off stunt', base: 'Stays on a base', oncrew: 'Stays on a crew', crew: 'Crew' };
+const rule = t => esc(t).replace(/^(Arrive|Always|Once a turn|Ambush|Encore|Farewell|Stays on [^.]*\.)/, '<b>$1</b>').replace(/(Once a turn:|Farewell:)/, '<b>$1</b>').replace(/<b><b>(.*?)<\/b><\/b>/, '<b>$1</b>');
+function bigCard(id, pow) {
+  const d = CARDS[id];
+  if (!d) return baseCard(id);
+  const f = FACTIONS[d.f];
+  return `<div class="card ${d.kind === 'crew' ? 'crewcard' : 'stuntcard'}" style="--c:${f.c};--d:${f.d};--l:${f.l}"><div class="art">${artFor(id)}</div>
+  <div class="name"><span>${esc(d.name)}</span></div>${d.kind === 'crew' ? eggs(pow ?? d.power, d.power) : ''}
+  <div class="txt ${d.text.length + (d.push ? d.push.text.length + 12 : 0) > 135 ? 'long' : ''}"><p>${rule(d.text)}</p>${d.push ? `<p class="pushline"><i>Push ${d.push.n}</i> ${esc(d.push.text)}</p>` : ''}</div>
+  <div class="foot">${iconFor(d.f)}<span>${esc(f.name)}</span><em>${KIND[d.kind]}</em></div></div>`;
+}
+const eggs = (n, base) => `<div class="egg ${n > base ? 'up' : n < base ? 'down' : ''}"><svg viewBox="0 0 60 54" aria-hidden="true"><path d="M4 30Q-2 12 16 11Q24-2 38 6Q56 4 56 24Q64 42 44 45Q30 58 18 47Q2 48 4 30Z" fill="#fff" stroke="#1e1524" stroke-width="2.5"/><circle cx="30" cy="27" r="16.5" fill="#ffc21f" stroke="#1e1524" stroke-width="2"/></svg><b>${n}</b></div>`;
+const coins = pts => `<span class="coins">${pts.map((n, i) => `<i class="p${i}" title="${['1st', '2nd', '3rd'][i]} place">${n}</i>`).join('')}</span>`;
+function baseCard(id) {
+  const b = BASES[id];
+  return `<div class="basecard big"><div class="art">${artFor(id)}</div><div class="bname">${esc(b.name)}</div><p>${esc(b.text)}</p><div class="bfoot"><span>Full at <b>${b.limit}</b></span>${coins(b.pts)}</div></div>`;
+}
+const cardDef = id => CARDS[id] || BASES[id];
+
+// ---------- sending and receiving
+function onMsg(m) {
+  if (m.t === 'lobby') { lob = m; seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
+  else if (m.t === 'view') { const old = V; V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); draw(); }
+  else if (m.t === 'no') { const w = m.why; quit(); notice = w; draw(); }
+  else if (m.t === 'link') { linkState = 'Lost touch with the table. Reconnecting\u2026'; if (!lob) linkState = 'Looking for that table\u2026'; draw(); }
+}
+const answer = a => { if (!V || !V.req || sent === ask) return; sent = ask; sel = null; picked = []; link.send({ t: 'answer', n: ask, a }); V.req = null; draw(); };
+const myReq = () => V && V.req && sent !== ask ? V.req : null;
+function quit() { if (link) link.close(); link = lob = V = null; sel = null; sent = -1; linkState = ''; closeModal(); $('#fx').innerHTML = ''; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+
+// ---------- effects
+function effect(f) {
+  const s = { play: 'play', stunt: 'stunt', destroy: 'destroy', push: 'push', full: 'full', score: 'score', over: 'over', roar: 'roar', move: 'play' }[f.kind]; const fx = $('#fx');
+  if (f.kind === 'play' && f.id === 'rexina') return roar();
+  if (f.kind === 'turn') { if (f.p === V.me) { Sound.play('turn'); flash(`<div class="banner" style="--p:${PC[f.p]}">Your turn</div>`, 1100); } return; }
+  if (f.kind === 'roar') return roar();
+  if (s) Sound.play(s);
+  if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 1600);
+  if (f.kind === 'full') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="banner gold">${esc(BASES[b.id].name)} is full!</div>`, 1000); }
+  if (f.kind === 'score') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="scorebox"><h2>${esc(BASES[b.id].name)}</h2>${f.rank.map(r => `<div class="srow" style="--p:${PC[r.p]}"><i>${['1st', '2nd', '3rd', '4th'][r.place]}</i><span>${esc(V.players[r.p].name)}</span><em>${r.v} power</em><b>+${r.n}</b></div>`).join('')}</div>`, 3000); }
+  if (f.kind === 'push' && f.p != null) { const el = document.querySelector(`[data-player="${f.p}"] .mug`); if (el && !calm.matches) el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg) scale(1.25)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'none' }], 600); }
+}
+let flashTimer; function flash(html, ms) { const fx = $('#fx'); clearTimeout(flashTimer); fx.innerHTML = html; flashTimer = setTimeout(() => { fx.innerHTML = ''; }, ms); }
+function roar() {
+  Sound.play('roar'); flash(`<div class="roar" role="img" aria-label="King Char roars"><i></i><i></i><i></i><svg viewBox="-110 -120 220 200">${g(0, 0, 1.05, dino('#c9402f', '#ffd9a0', `<g class="jaw">${rex('#c9402f')}</g>`, p('M-34 -54Q-52 -84 -26 -88Q-16 -108 8 -98Q34 -106 38 -82Q58 -70 38 -54Q4 -66 -34 -54Z', '#fff') + p('M-16 30H16L20 74H-20Z', '#fff') + T(0, 56, 13, 'KING')))}</svg><b>ROOOAR!</b></div>`, 1950);
+  if (!calm.matches) document.body.animate(Array.from({ length: 15 }, (_, i) => ({ transform: `translate(${(i % 2 ? 1 : -1) * (15 - i) * .55}px, ${(i % 3 - 1) * (15 - i) * .35}px)` })), { duration: 1300 });
+}
+
+// ---------- dialogs
+function modal(html, cls = '') { closeModal(); const m = $('#modal'); m.className = 'open ' + cls; m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><button class="x" data-do="close" aria-label="Close">\u00d7</button>${html}</div>`; const b = m.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+const closeModal = () => { const m = $('#modal'); m.className = ''; m.innerHTML = ''; };
+const RULES = `<h2>How to play Hungover</h2>
+<p>You run two gangs at a late-night market. Send your crew to the bases, fill them up and take the points. <b>First to ${WIN} points wins.</b></p>
+<div class="rules"><section><h3>Setting up</h3><p>Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
+<section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
+<section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
+<section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
+<section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
+<section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
+<section><h3>Words on cards</h3><p><b>Arrive</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Farewell</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
+function gallery(f = 'tourists') {
+  const tabs = Object.entries(FACTIONS).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('') + `<button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
+  const body = f === 'bases' ? Object.keys(BASES).map(baseCard).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
+  modal(`<h2>${f === 'bases' ? 'All 24 bases' : esc(FACTIONS[f].name)}</h2>${f === 'bases' ? '' : `<p>${esc(FACTIONS[f].blurb)}</p>`}<nav class="tabs">${tabs}</nav><div class="gal ${f === 'bases' ? 'gb' : ''}">${body}</div>`, 'wide');
+}
+
+// ---------- screens
+const topBtns = () => `<button class="ghost" data-do="rules">Rules</button><button class="ghost" data-do="cards">Cards</button><button class="ghost" data-do="mute" aria-pressed="${Sound.muted}">${Sound.muted ? 'Sound off' : 'Sound on'}</button>`;
+const heroCast = () => ['rexina', 'zib', 'quiet', 'draughty', 'maitre', 'marshal'].map(k => k);
+function hero() {
+  const cast = [[96, 168, .84, bear('#9a5a34', hat(0, -44, 1.15, '#2a4f9a') + star(-30, 50, 9, '#ffcf3f'), { coat: '#c22f45' })], [212, 176, .8, ghost('#efe6ff', p('M-60 -44Q-40 -92 0 -90Q40 -92 60 -44Q0 -64 -60 -44Z', '#6b3a8f'))], [330, 160, .96, dino('#c9402f', '#ffd9a0', rex('#c9402f'), p('M-34 -54Q-52 -84 -26 -88Q-16 -108 8 -98Q34 -106 38 -82Q58 -70 38 -54Q4 -66 -34 -54Z', '#fff') + p('M-16 30H16L20 74H-20Z', '#fff'))], [456, 176, .8, zombie('#a7c97a', '#e98ab0', g(-58, 6, 1, p('M-15 -40H15L9 18H-9Z', '#ffb02e') + r(-3, 18, 6, 28, 0, '#d8f6ff') + e(0, 48, 16, 4, '#d8f6ff') + e(14, -40, 10, 10, '#ff8a1f')))], [566, 170, .84, alien('#8fe07a', '#ff6f91')], [672, 178, .78, hood('#3f8f8a', '#ffd9b0', mop(62, 14, 14))]];
+  return `<svg class="hero" viewBox="0 0 760 250" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Six market regulars behind a snack counter">${sky('#1a0f3f', '#7a2f6a', 760, 250)}${dots(50, '#fff', 760, 110, 1.2)}${rep(16, i => r(i * 50 - 10, 92 + (i * 37 % 50), 44, 160, 0, i % 2 ? '#24164d' : '#2e1b5c', 1) + rep(4, j => (i * 3 + j) % 3 ? '' : r(i * 50 + (j % 2) * 16, 104 + (i * 37 % 50) + (j >> 1) * 18, 8, 9, 0, '#ffd76b', 1)))}${cast.map(c => g(...c)).join('')}${r(-10, 218, 780, 60, 0, '#c22f45')}${rep(20, i => p(`M${i * 40 - 10} 214h40v16q-20 16 -40 0Z`, i % 2 ? '#fff' : '#ffb02e'))}${bulbs(760, 20, 19)}</svg>`;
+}
+function home() {
+  const sv = store.get('save'), last = store.get('last'), nm = store.get('name') || '', code = (location.hash.slice(1).toUpperCase().match(/^[A-Z]{5}$/) || [''])[0];
+  const okSave = sv && sv.v === BUILD && (CAN_ONLINE || !sv.online), okLast = CAN_ONLINE && last && Date.now() - last.at < 6 * 36e5;
+  return `<main class="home">${hero()}<div class="hcol"><h1>Hungover</h1><p class="lead">Mash two gangs into one deck, take over the night market, and pay for it in the morning. For 2 to 4 players.</p>
+  ${notice ? `<p class="warn" role="alert">${esc(notice)}</p>` : ''}
+  <label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" value="${esc(nm)}" placeholder="Night owl">
+  ${okSave ? `<button class="main" data-do="resume">Carry on with your saved game</button>` : ''}
+  ${CAN_ONLINE ? `<div class="two"><div><button class="main" data-do="host">Open a table</button><small>You get a code to send to friends.</small></div><form id="joinf"><div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="CODE" value="${code}"><button class="main alt">Join</button></div><small>Type the code your friend sent.</small></form></div>${okLast && last.code !== code ? `<button class="ghost" data-do="rejoin">Rejoin table ${esc(last.code)}</button>` : ''}` : `<p class="hint">This copy is for solo games against the computer. Online tables work in the downloaded or hosted version.</p>`}
+  <button class="${CAN_ONLINE ? 'ghost' : 'main'}" data-do="solo">Practise against the computer</button><div class="row">${topBtns()}</div></div></main>`;
+}
+function lobby() {
+  const me = lob.me === 0, n = lob.seats.length, url = /^https?:/.test(location.protocol) ? location.href.split('#')[0] + '#' + lob.code : '';
+  const st = { opening: 'Opening your table\u2026', retry: 'The matchmaking service is not answering. Trying again\u2026', open: '', local: '' }[lob.status] || '';
+  return `<main class="lobby"><h1>${lob.online ? 'Your table' : 'Practice table'}</h1>${lob.online ? `<div class="codebox"><span>Table code</span><b>${esc(lob.code)}</b><button data-do="copy" data-text="${esc(url || lob.code)}">${url ? 'Copy invite link' : 'Copy code'}</button></div>` : ''}${st ? `<p class="hint">${st}</p>` : ''}${linkState ? `<p class="warn">${linkState}</p>` : ''}
+  <ol class="seats">${[0, 1, 2, 3].map(i => { const s = lob.seats[i]; return s ? `<li style="--p:${PC[i]}"><span>${esc(s.name)}${i === lob.me ? ' (you)' : ''}</span><em>${s.robot ? 'Computer' : i === 0 ? 'Host' : 'Ready'}</em>${me && i > 0 ? `<button class="ghost" data-do="kick" data-i="${i}">Remove</button>` : ''}</li>` : `<li class="empty"><span>Empty stool</span>${me ? `<button class="ghost" data-do="bot">Add computer player</button>` : ''}</li>`; }).join('')}</ol>
+  ${me ? `<button class="main" data-do="begin" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Waiting for a second player' : 'Start with ' + n + ' players'}</button>` : `<p class="hint">Waiting for ${esc(lob.seats[0].name)} to start the game.</p>`}
+  <div class="row"><button class="ghost" data-do="quit">Leave table</button>${topBtns()}</div>${lob.online && me ? `<p class="hint">Keep this tab open: your browser runs the table.</p>` : ''}</main>`;
+}
+function draft() {
+  const q = myReq(), mine = q && q.type === 'draft', open = mine ? q.opts.map(o => o.id) : [];
+  const owner = f => V.players.find(P => P.factions.includes(f));
+  return `<main class="draft"><h1>${mine ? 'Pick a faction' : V.asking != null ? esc(V.players[V.asking].name) + ' is picking' : 'Dealing\u2026'}</h1><p class="lead">Two factions each. Picking goes round the table and then back again, so the last player picks twice in a row.</p>${linkState ? `<p class="warn">${linkState}</p>` : ''}
+  <div class="who">${V.players.map(P => `<span style="--p:${PC[P.i]}">${esc(P.name)}: ${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ') || '\u2026'}</span>`).join('')}</div>
+  <div class="facs">${Object.entries(FACTIONS).map(([k, f]) => { const o = owner(k), i = open.indexOf(k); return `<div class="fac ${o ? 'taken' : ''}" style="--c:${f.c};--d:${f.d};--p:${o ? PC[o.i] : 'transparent'}"><div class="fart">${artFor({ tourists: 'zib', gym: 'rexina', janitors: 'mop', bargain: 'markdown', appliances: 'toaster', loophole: 'nettle', adjuncts: 'grad', brunch: 'mimosa', houseplants: 'cactus', haunts: 'draughty', teatime: 'duchess', hussars: 'marshal' }[k])}</div><h3>${esc(f.name)}</h3><p>${esc(f.blurb)}</p><div class="row">${o ? `<b>${esc(o.name)}</b>` : i >= 0 ? `<button class="main" data-do="ans" data-a="${i}">Pick</button>` : ''}<button class="ghost" data-do="gal" data-f="${k}">See cards</button></div></div>`; }).join('')}</div><div class="row"><button class="ghost" data-do="quitask">Leave</button>${topBtns()}</div></main>`;
+}
+const feel = h => h >= 6 ? 'Next turn: one card fewer, a wobbly first crew, no stunt' : h >= 4 ? 'Next turn: one card fewer and a wobbly first crew' : h >= 2 ? 'Next turn: one card fewer' : h ? 'Not enough to feel' : 'Clear head';
+const mug = h => `<span class="mug" title="${h} hangover. ${feel(h)}."><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M29 14h5q4 0 4 5v6q0 6-6 6h-3" fill="none" stroke="#fff6e0" stroke-width="3"/><path d="M6 8H30V36H6Z" fill="#3a2658"/><rect x="6" y="${36 - h * 3.3}" width="24" height="${h * 3.3}" fill="${h >= 6 ? '#ff5a4a' : h >= 4 ? '#ff9f3a' : '#ffc94a'}"/>${h ? `<path d="M5 ${37 - h * 3.3}q4-6 8-2t8-1 10 1v3H5Z" fill="#fff6e0"/>` : ''}<path d="M6 8H30V36H6Z" fill="none" stroke="#fff6e0" stroke-width="3" stroke-linejoin="round"/></svg><b>${h}</b></span>`;
+function targets() { // what can be clicked on the table right now
+  const q = myReq(), t = { crew: {}, base: {}, use: {}, hand: new Set() }; if (!q) return t;
+  if (q.type === 'main') q.opts.forEach((o, i) => { if (o.k === 'use') t.use[o.uid] = i; if (o.k === 'play') { t.hand.add(o.uid); if (o.uid === sel) { if (o.base) t.base[o.base] = i; else if (o.crew) t.crew[o.crew] = i; else t.now = i; } } });
+  if (q.type === 'crew') q.opts.forEach((o, i) => { t.crew[o.uid] = i; }); if (q.type === 'base') q.opts.forEach((o, i) => { t.base[o.uid] = i; });
+  return t;
+}
+function mini(c, t) {
+  const d = CARDS[c.id], i = t.crew[c.uid], u = t.use[c.uid], on = i !== undefined, pk = on && myReq().type === 'crew' && picked.includes(i);
+  const king = c.id === 'rexina' && c.ctrl === V.me;
+  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${c.att.map(a => `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${esc(CARDS[a.id].name)}</i>`).join('')}</button>`;
+}
+function baseCol(b, t) {
+  const d = BASES[b.id], i = t.base[b.uid], pct = Math.min(100, b.total / b.limit * 100);
+  const rows = V.players.map(P => ({ P, s: b.str[P.i], c: b.crew.filter(c => c.ctrl === P.i) })).filter(x => x.c.length || x.s).sort((x, y) => (y.s - x.s) || (x.P.hang - y.P.hang));
+  return `<section class="base ${i !== undefined ? 'target' : ''} ${b.total >= b.limit ? 'full' : ''} ${V.scoring === b.uid ? 'scoring' : ''}" data-uid="${b.uid}" ${i !== undefined ? 'data-do="base"' : ''}><button class="basecard" data-id="${b.id}" data-do="${i !== undefined ? 'base' : 'look'}" data-uid="${b.uid}"><div class="art">${artFor(b.id)}</div><div class="bname">${esc(d.name)}</div><p>${esc(d.text)}</p></button>
+  <div class="gauge" aria-label="${b.total} of ${b.limit} power"><i style="width:${pct}%"></i><b>${b.total} / ${b.limit}</b>${coins(d.pts)}</div>
+  ${b.stunts.length ? `<div class="bst">${b.stunts.map(s => `<button class="tag ${t.use[s.uid] !== undefined ? 'usable' : ''}" data-do="crew" data-uid="${s.uid}" data-id="${s.id}" style="--p:${PC[s.ctrl]}">${esc(CARDS[s.id].name)}${s.id === 'kettle' ? ' +' + (2 + s.steam) : ''}</button>`).join('')}</div>` : ''}
+  <div class="rows">${rows.map(x => `<div class="prow" style="--p:${PC[x.P.i]}"><h4><span>${esc(x.P.name)}</span>${b.mixed[x.P.i] ? `<em title="Two factions here: +${SAUCE} power">mix +${SAUCE}</em>` : ''}<b>${x.s}</b></h4><div class="crew">${x.c.map(c => mini(c, t)).join('')}</div></div>`).join('')}</div></section>`;
+}
+function prompt(t) {
+  const q = myReq(); if (linkState) return `<p>${linkState}</p>`;
+  if (V.over != null) return `<p>${esc(V.players[V.over].name)} wins!</p><button class="main" data-do="results">Results</button>`;
+  if (!q) return `<p>${V.asking != null && V.asking !== V.me ? `Waiting for <b style="color:${PC[V.asking]}">${esc(V.players[V.asking].name)}</b>${seats[V.asking] && !seats[V.asking].on ? ' (disconnected)' : ''}` : '\u2026'}</p>${lob && lob.me === 0 && V.asking != null && seats[V.asking] && !seats[V.asking].on && !seats[V.asking].bot ? `<button class="main" data-do="stand" data-i="${V.asking}">Let the computer play for them</button>` : ''}`;
+  if (q.type === 'main') {
+    if (sel) { const d = CARDS[V.hand.find(c => c.uid === sel).id]; return `<p>${t.now !== undefined ? `Play <b>${esc(d.name)}</b>?` : t.hand.has(sel) ? `<b>${esc(d.name)}</b>: choose ${d.kind === 'oncrew' ? 'a crew' : 'a base'}` : `<b>${esc(d.name)}</b>: ${d.ambush && d.kind === 'now' ? 'play it when a base is about to score' : 'can\u2019t be played right now'}`}</p>${t.now !== undefined ? `<button class="main" data-do="ans" data-a="${t.now}">Play it</button>` : ''}<button class="ghost" data-do="unsel">Back</button>${narrow() ? `<p class="read">${rule(d.text)}${d.push ? ` <span class="pushword">Push ${d.push.n}</span> ${esc(d.push.text)}` : ''}</p>` : ''}`; }
+    const cr = V.credits, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
+    const left = [cr.length ? `${cr.length} crew${cr.every(k => k.max < 99) ? ` (power ${Math.max(...cr.map(k => k.max))} or less)` : ''}` : '', V.stunts ? `${V.stunts} stunt${V.stunts > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+    return `<p><b>Your turn.</b> ${left ? 'You can play ' + left + '.' : 'No plays left.'}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
+  }
+  if (q.type === 'crew' || q.type === 'base') return `<p><b>${esc(q.title)}</b></p>${q.max > 1 ? `<button class="main" data-do="done" ${picked.length < q.min ? 'disabled' : ''}>${picked.length ? 'Done (' + picked.length + ')' : 'Nobody'}</button>` : q.min === 0 ? `<button class="ghost" data-do="none">Skip</button>` : ''}`;
+  return `<p><b>${esc(q.title)}</b></p>${hidden ? `<button class="main" data-do="show">Choose</button>` : ''}`;
+}
+function chooser() {
+  const q = myReq(); if (!q || hidden || !['card', 'option', 'player'].includes(q.type)) return '';
+  let body;
+  if (q.type === 'card') body = `<div class="pickcards">${q.opts.map((o, i) => `<button class="pick ${picked.includes(i) ? 'picked' : ''}" data-do="pick" data-a="${i}">${bigCard(o.id)}</button>`).join('')}</div><div class="row"><button class="main" data-do="done" ${picked.length < q.min || !picked.length ? 'disabled' : ''}>${q.max > 1 ? `Confirm ${picked.length} of ${q.max}` : 'Confirm'}</button>${q.min === 0 ? `<button class="ghost" data-do="none">No thanks</button>` : ''}<button class="ghost" data-do="hide">Look at the table</button></div>`;
+  else body = `${q.card ? `<div class="pushbox">${bigCard(q.card)}<p>${esc(q.note)}</p><p class="hint">You have ${V.players[V.me].hang} hangover. After this: ${Math.min(8, V.players[V.me].hang + q.cost)}. ${feel(Math.min(8, V.players[V.me].hang + q.cost))}.</p></div>` : ''}<div class="opts">${q.opts.map((o, i) => `<button class="${i || q.type === 'player' ? 'ghost' : 'main'}" data-do="ans" data-a="${i}">${esc(o.label)}</button>`).join('')}<button class="ghost" data-do="hide">Look at the table</button></div>`;
+  return `<div class="chooser"><div class="sheet" role="dialog" aria-label="${esc(q.title)}"><h2>${esc(q.title)}</h2>${q.max > 1 && q.type === 'card' ? `<p class="hint">Choose ${q.min === q.max ? q.max : 'up to ' + q.max}.</p>` : ''}${body}</div></div>`;
+}
+function table() {
+  const t = targets(), me = V.players[V.me], q = myReq();
+  return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
+  <div class="mid"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><div id="peek">${peek()}</div><ol class="log">${logLines()}</ol></aside></div>
+  <footer class="${q ? 'live' : ''}"><div class="prompt" aria-live="polite">${prompt(t)}</div><div class="hand">${V.hand.map(c => `<button class="hc ${sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+}
+const logLines = () => V.log.slice(-40).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${esc(l.text)}</li>`).join('');
+const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : '<p class="hint">Point at a card to read it here.</p>'; };
+function results() {
+  const o = [...V.players].sort((a, b) => (b.i === V.over) - (a.i === V.over) || b.score - a.score);
+  modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div><div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
+}
+
+// ---------- drawing, with cards sliding from where they were
+let shownOver = false;
+function draw() {
+  const app = $('#app'), old = {}; const keep = document.activeElement, kid = keep && keep.id, val = kid && keep.value;
+  const scroll = {}; for (const s of ['.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
+  const rowsTop = [...document.querySelectorAll('.base')].map(b => [b.dataset.uid, b.scrollTop]);
+  app.querySelectorAll('.mini[data-uid],.hc[data-uid]').forEach(x => { old[x.dataset.uid] = x.getBoundingClientRect(); });
+  document.body.dataset.at = !lob ? 'home' : !V ? 'lobby' : !V.ready ? 'draft' : 'table';
+  app.innerHTML = !lob ? (link ? `<main class="lobby"><h1>Knocking\u2026</h1><p class="hint">${linkState || 'Looking for that table\u2026'}</p><button class="ghost" data-do="quit">Cancel</button></main>` : home()) : !V ? lobby() : !V.ready ? draft() : table();
+  for (const s in scroll) { const el = $(s); if (el) [el.scrollLeft, el.scrollTop] = scroll[s]; }
+  for (const [u, y] of rowsTop) { const el = document.querySelector(`.base[data-uid="${u}"]`); if (el) el.scrollTop = y; }
+  if (kid && $('#' + kid) && val !== undefined) { $('#' + kid).value = val; $('#' + kid).focus(); }
+  if (!calm.matches) app.querySelectorAll('.mini[data-uid],.hc[data-uid]').forEach(x => {
+    const a = old[x.dataset.uid], b = x.getBoundingClientRect();
+    if (!a) { if (Object.keys(old).length) x.animate([{ transform: 'translateY(-24px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); return; }
+    const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 6) x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  });
+  if (V && V.over != null && !shownOver) { shownOver = true; setTimeout(() => V && V.over != null && results(), 900); } if (!V || V.over == null) shownOver = false;
+}
+
+// ---------- input
+const saveName = () => { const n = $('#name') ? $('#name').value : store.get('name'); store.set('name', n || ''); return n; };
+const go = (l) => { notice = ''; link = l; draw(); };
+const DO = {
+  rules: () => modal(RULES, 'wide'), cards: () => gallery(), gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, roarnow: roar,
+  host: () => { const n = saveName(); link = new Host(onMsg, true); notice = ''; link.start(n); },
+  solo: () => { const n = saveName(); link = new Host(onMsg, false); notice = ''; link.start(n); link.addBot(); },
+  resume: () => { const s = store.get('save'); link = new Host(onMsg, s.online); notice = ''; link.resume(s); },
+  rejoin: () => { const l = store.get('last'); token = l.token; try { sessionStorage.setItem('hungover-token', token); } catch {} go(new Guest(onMsg, l.code, l.name)); },
+  bot: () => link.addBot(), kick: d => link.kick(+d.i), begin: () => link.begin(), again: () => { closeModal(); link.again(); }, stand: d => link.standIn(+d.i),
+  quit: () => { quit(); draw(); }, quitask: () => modal(`<h2>Leave the table?</h2><p>${lob.me === 0 ? 'You are the host. The game stops for everyone until you carry on from the start screen.' : 'The computer will play for you. You can rejoin from the start screen.'}</p><div class="row"><button class="main" data-do="quit">Leave</button><button class="ghost" data-do="close">Stay</button></div>`),
+  copy: (d, el) => { const ok = () => { el.textContent = 'Copied'; }; try { navigator.clipboard.writeText(d.text).then(ok, () => modal(`<h2>Copy this</h2><p class="copytext">${esc(d.text)}</p>`)); } catch { modal(`<h2>Copy this</h2><p class="copytext">${esc(d.text)}</p>`); } },
+  ans: d => answer([+d.a]), done: () => answer([...picked]), none: () => answer([]), hide: () => { hidden = true; draw(); }, show: () => { hidden = false; draw(); }, unsel: () => { sel = null; draw(); }, results, log: () => modal(`<h2>What happened</h2><ol class="log">${logLines()}</ol>`),
+  pick: d => { const q = myReq(), i = +d.a; if (!q) return; if (q.max === 1) picked = picked[0] === i ? [] : [i]; else if (picked.includes(i)) picked = picked.filter(x => x !== i); else if (picked.length < q.max) picked.push(i); draw(); },
+  hand: d => { const u = +d.uid, q = myReq(); focusCard = { id: d.id }; if (!q || q.type !== 'main') { if (narrow()) modal(bigCard(d.id), 'one'); else draw(); return; } sel = sel === u ? null : u; draw(); },
+  look: d => { focusCard = { id: d.id }; if (narrow()) modal(baseCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
+  base: d => { const t = targets(), i = t.base[d.uid]; if (i !== undefined) answer([i]); },
+  crew: d => {
+    const u = +d.uid, t = targets(), q = myReq(), i = t.crew[u];
+    if (i !== undefined) { if (q.type === 'main' || q.max === 1) return answer([i]); picked = picked.includes(i) ? picked.filter(x => x !== i) : picked.length < q.max ? [...picked, i] : picked; return draw(); }
+    const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
+    if (c.id === 'rexina' && c.ctrl === V.me) link.send({ t: 'roar', uid: u });
+    const use = t.use[u];
+    if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
+    focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
+  },
+  use: d => { closeModal(); answer([+d.a]); },
+  player: d => { const P = V.players[+d.i]; modal(`<h2>${esc(P.name)}</h2><p>${P.score} points, ${P.hand} cards in hand, ${P.deck} in deck. ${P.hang} hangover. ${feel(P.hang)}.</p><p>${P.factions.map(f => esc(FACTIONS[f].name)).join(' and ')}</p><h3>Discard pile (${P.discard.length})</h3><div class="gal">${[...P.discard].reverse().map(c => bigCard(c)).join('') || '<p class="hint">Empty.</p>'}</div>`, 'wide'); },
+};
+const narrow = () => matchMedia('(max-width: 1099px)').matches;
+document.addEventListener('click', ev => {
+  Sound.wake(); if (ev.target.id === 'modal') return closeModal();
+  const el = ev.target.closest('[data-do]'); if (!el || el.disabled) return; const f = DO[el.dataset.do]; if (f) f(el.dataset, el);
+});
+document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'joinf') return; const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { saveName(); notice = 'A table code has five letters.'; return draw(); } const n = saveName(); go(new Guest(onMsg, c, n)); });
+document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse' || !V || narrow()) return; const el = ev.target.closest('[data-id]'); if (!el || !el.closest('.table') || el.closest('aside')) return; const u = +el.dataset.uid, c = V.bases.flatMap(b => b.crew).find(x => x.uid === u); const id = el.dataset.id; if (focusCard && focusCard.id === id && focusCard.uid === (c && c.uid)) return; focusCard = c || { id }; const pk = $('#peek'); if (pk) pk.innerHTML = peek(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if ($('#modal').className) closeModal(); else if (sel) { sel = null; draw(); } } });
+addEventListener('hashchange', () => { if (!link) draw(); });
+addEventListener('beforeunload', ev => { if (link instanceof Host && link.online && link.game && link.game.over == null) { ev.preventDefault(); ev.returnValue = ''; } });
+draw();
