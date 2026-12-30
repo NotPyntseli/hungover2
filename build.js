@@ -20,6 +20,5 @@ Object.assign(window, { __hungover: { get link() { return link; }, get V() { ret
 </script></body></html>`;
 fs.mkdirSync(path.join(__dirname, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'dist/index.html'), page(true)); fs.writeFileSync(path.join(__dirname, 'dist/preview.html'), page(false));
-// GitHub Pages serves main:/docs
-fs.mkdirSync(path.join(__dirname, 'docs'), { recursive: true });
-fs.copyFileSync(path.join(__dirname, 'dist/index.html'), path.join(__dirname, 'docs/index.html'));
+// GitHub Pages serves main:/ (root)
+fs.copyFileSync(path.join(__dirname, 'dist/index.html'), path.join(__dirname, 'index.html'));
