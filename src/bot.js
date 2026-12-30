@@ -1,4 +1,9 @@
 // Practice opponents and stand-ins. A bot only looks at public information plus its own hand.
+// Hero Power pays off with a clear head and a small hand, giving up a play there is no card for.
+function heroWorth(g, p, what) {
+  const P = g.players[p], crew = P.hand.filter(u => g.def(g.cards[u]).kind === 'crew').length, n = what === 'crew' ? crew : P.hand.length - crew;
+  return P.hang === 0 && P.hand.length <= 3 && n === 0 ? 9 : -1;
+}
 function botAnswer(g, p, req) {
   const R = Math.random, idx = req.opts.map((_, i) => i);
   const top = (f, n = 1) => idx.map(i => [f(req.opts[i]) + R() * 0.3, i]).sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
@@ -15,6 +20,7 @@ function botAnswer(g, p, req) {
     req.opts.forEach((o, i) => {
       let v = -1; if (o.k === 'end') v = 0;
       else if (o.k === 'round') { const h = g.players[p].hang; v = (h + 3 <= 3 || (h + 3 <= 5 && g.players[p].hand.length > 5)) && !g.players[p].credits.length && g.players[p].stunts < 1 ? 0.5 + (o.what === 'crew' ? 0.3 : 0) : -1; }
+      else if (o.k === 'hero') v = heroWorth(g, p, o.what);
       else if (o.k === 'use') v = 0.6 + R() * (g.cards[o.uid].id === 'suitcase' ? -0.5 : 0.5);
       else {
         const d = CARDS[g.cards[o.uid].id];

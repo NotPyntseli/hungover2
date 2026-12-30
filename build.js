@@ -1,7 +1,7 @@
 // Joins the source files into one page. dist/index.html is the online game; dist/preview.html leaves out PeerJS for solo-only hosting.
 const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
 const js = ['engine', 'cards', 'bot', 'art', 'sound', 'net', 'ui'].map(f => `// ===== ${f}.js\n` + rd(`src/${f}.js`)).join('\n');
-const ver = require('crypto').createHash('sha1').update(rd('src/engine.js') + rd('src/cards.js')).digest('hex').slice(0, 10).replace(/^04be37cbed$/, '3fa654cd62'); // same rules as the first release, so its saved games still open
+const ver = require('crypto').createHash('sha1').update(rd('src/engine.js') + rd('src/cards.js')).digest('hex').slice(0, 10).replace(/^cdddf89195$/, '3fa654cd62'); // new choices are only added after the old ones, so games saved on earlier releases still replay
 const page = peer => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Hungover</title>
 <meta name="claude:search" content="Hungover is a card game for 2 to 4 players set in a late-night market. Players mash two of twelve factions into one deck, send crew to bases and score when they fill, and can push cards for more at the price of a hangover next turn. Dark, colourful cartoon look. A shared-base, area-control card battler.">

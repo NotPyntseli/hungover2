@@ -1,6 +1,6 @@
 // Hungover rules engine. The whole game is a deterministic function of (seed, players, answers):
 // every choice goes through g.ask(), so a saved list of answers can rebuild any game.
-const WIN = 15, HAND_MAX = 10, SAUCE = 2, HANG_MAX = 8, ROUND = 3, SLEEP = 3;
+const WIN = 15, HAND_MAX = 10, SAUCE = 2, HANG_MAX = 8, ROUND = 3, SLEEP = 3, HERO = 3;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -271,7 +271,10 @@ class Game {
       const kinds = new Set(P.hand.map(u => this.def(this.cards[u]).kind === 'crew' ? 'crew' : 'stunt'));
       for (const what of kinds) out.push({ k: 'round', what });
     }
-    out.push({ k: 'end' }); return out;
+    out.push({ k: 'end' });
+    // Hero Power comes after 'end' so games saved before it existed still replay the same
+    if (!P.powered && P.hang + HERO <= HANG_MAX && P.deck.length + P.discard.length) { if (P.credits.length) out.push({ k: 'hero', what: 'crew' }); if (P.stunts > 0) out.push({ k: 'hero', what: 'stunt' }); }
+    return out;
   }
 
   // ---------- turn structure
@@ -287,7 +290,7 @@ class Game {
   async takeTurn(p) {
     const P = this.players[p]; this.stats = { stunts: 0 }; for (const q of this.players) { q.credits = []; q.stunts = 0; q.crewPlayed = 0; }
     this.say(`\u2014 ${P.name}\u2019s turn \u2014`); await this.beat('turn', { p });
-    P.rounded = false; this.wake(p); P.credits = [{ max: 99, base: null }]; P.stunts = P.floored ? 0 : 1;
+    P.rounded = P.powered = false; this.wake(p); P.credits = [{ max: 99, base: null }]; P.stunts = P.floored ? 0 : 1;
     for (const e of this.allEnts()) { const f = this.def(e).start; if (f && e.ctrl === p && (e.at || e.on)) await f(this, p, e); }
     for (const b of [...this.bases]) { const f = this.bdef(b).start; if (f) await f(this, b, p); }
     const graves = P.discard.filter(u => this.def(this.cards[u]).grave);
@@ -296,6 +299,9 @@ class Game {
       const [m] = await this.ask(p, { type: 'main', title: 'Your turn', opts: this.moves(p) });
       if (m.k === 'end') break;
       if (m.k === 'round') { P.rounded = true; this.say(`${P.name} calls one more round!`); this.gain(p, ROUND); m.what === 'crew' ? this.extraCrew(p) : this.extraStunt(p); await this.beat('push', { p, n: ROUND }); continue; }
+      if (m.k === 'hero') { // costs hangover and one play; a crew play comes off the most restricted allowance
+        P.powered = true; if (m.what === 'crew') P.credits.splice(P.credits.indexOf([...P.credits].sort((a, b) => (a.max - b.max) || (a.base ? -1 : 1))[0]), 1); else P.stunts--;
+        this.say(`${P.name} uses Hero Power and gives up a ${m.what}.`); this.gain(p, HERO); await this.beat('push', { p, n: HERO }); this.draw(p, 1); continue; }
       if (m.k === 'use') { const e = this.cards[m.uid]; e.used = this.turn; this.say(`${this.pn(p)} uses ${this.nm(e)}.`); await this.def(e).use(this, p, e); continue; }
       const d = this.def(this.cards[m.uid]);
       if (d.kind === 'crew') {
@@ -359,7 +365,7 @@ class Game {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
       me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
-      credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded,
+      credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
       bases: this.bases.map(b => ({ uid: b.uid, id: b.id, total: this.total(b), limit: this.limit(b), str: this.players.map(P => this.strength(P.i, b)), mixed: this.players.map(P => this.mixed(P.i, b)),

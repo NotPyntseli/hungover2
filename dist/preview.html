@@ -50,7 +50,7 @@ footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-co
 .hand{--w:min(158px,20vh);display:flex;gap:8px;overflow-x:auto;padding:18px 14px 10px;justify-content:safe center}.hc{transition:transform .12s;flex:none;border-radius:8px}.hc:hover{transform:translateY(-8px)}.hc.sel{transform:translateY(-14px)}.hc.sel .card{box-shadow:0 0 0 4px #7dffb0}.hc.sel .stuntcard{background:#7dffb0}.hc.dim .card{filter:brightness(.55)}
 .strip{display:flex;gap:10px;align-items:center;padding:6px 14px;background:#1f1240;border-bottom:2px solid var(--line)}.strip>.ghost{flex:none;padding:4px 12px}.striprow{display:flex;gap:10px;overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pg{flex:none;display:flex;gap:5px;align-items:center;border-left:5px solid var(--p);padding-left:7px}.pg>b{color:var(--p);max-width:92px;line-height:1;overflow-wrap:anywhere}.pg>b small{display:block;color:var(--ink);font-size:14px}.pc{display:flex;align-items:center;gap:6px;height:44px;border-radius:8px;background:var(--c);border:2px solid var(--c);overflow:hidden;padding-right:7px}.pc svg{height:40px;width:46px;flex:none;border-radius:5px}.pc span{color:#fff;font-size:15px;line-height:1;font-weight:700;max-width:86px;text-shadow:0 1px 2px #000a}
 .hist{border-left:6px solid var(--p);padding-left:12px}.hist h3{color:var(--p)}.hist .gal{justify-content:flex-start;--w:min(190px,36vw)}.hist .copies{width:var(--w)}
-.turnrow{display:flex;align-items:center}.turnrow .prompt{flex:1}.lefts{flex:none;padding:7px 4px 0 14px}.lefts h3{font-size:15px;line-height:1.1;color:var(--p)}.lefts>div{display:flex;gap:7px}.left{display:flex;align-items:center;gap:6px;background:#3a2468;border:2px solid var(--p);border-radius:10px;padding:2px 10px 2px 6px;min-height:42px}.left svg{width:30px;height:27px;flex:none}.left b{font-size:30px;line-height:1}.left span{line-height:1;font-weight:700}.left small{display:block;font-size:13px;max-width:150px;font-weight:500;line-height:1.05;color:var(--ink)}.left.none{border-color:var(--line);background:none;color:var(--soft)}.left.none svg{opacity:.35;filter:grayscale(1)}
+.turnrow{display:flex;align-items:center}.turnrow .prompt{flex:1}.lefts{flex:none;padding:7px 4px 0 14px}.lefts h3{font-size:15px;line-height:1.1;color:var(--p)}.lefts>div{display:flex;gap:7px}.left{display:flex;align-items:center;gap:6px;background:#3a2468;border:2px solid var(--p);border-radius:10px;padding:2px 10px 2px 6px;min-height:42px}.left svg{width:30px;height:27px;flex:none}.left b{font-size:30px;line-height:1}.left span{line-height:1;font-weight:700}.left small{display:block;font-size:13px;max-width:150px;font-weight:500;line-height:1.05;color:var(--ink)}.heropow{flex:none;display:flex;align-items:center;gap:7px;padding:7px 4px 0 14px;font-weight:700;line-height:1.05}.heropow small{display:block;font-weight:500}.cap{position:relative;width:60px;height:60px;flex:none;border-radius:50%;transition:transform .12s}.cap svg{width:100%;height:100%;display:block}.cap b{position:absolute;inset:0;display:grid;place-items:center;font:400 27px/1 var(--disp);color:var(--dk)}.cap:hover:not(:disabled){transform:rotate(-12deg) scale(1.1)}.cap:active:not(:disabled){transform:scale(.92)}.cap:disabled{opacity:1}.off .cap{filter:grayscale(1) brightness(.6)}.off{color:var(--soft)}.left.none{border-color:var(--line);background:none;color:var(--soft)}.left.none svg{opacity:.35;filter:grayscale(1)}
 .hc{touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hc.lifted{opacity:.25}.hc.dim{cursor:pointer}
 .dragcard{--w:min(158px,20vh);position:fixed;left:0;top:0;z-index:25;pointer-events:none;opacity:.8;will-change:transform}.dragcard.ok{opacity:1}.dragging,.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}.dragging .bases{scroll-snap-type:none}.dropzone{box-shadow:inset 0 0 0 3px #7dffb0}.dropzone.over{background:#1f4a3f}.base.over{background:#2f7a5f;border-color:#fff}.mini.over{outline:5px solid #fff}
 #modal{display:none}#modal.open,.chooser{position:fixed;inset:0;background:#0b0518d9;display:grid;place-items:center;padding:14px;z-index:20}.chooser{z-index:10}.sheet{position:relative;background:var(--pan);border-radius:18px;padding:22px;width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px;border:2px solid var(--line)}.wide .sheet{width:min(1180px,100%)}.one .sheet{width:auto;--w:min(300px,76vw);justify-items:center;padding-top:62px}.chooser .sheet{width:min(1020px,100%);justify-items:center;text-align:center}
@@ -65,7 +65,7 @@ footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-co
 @media(min-width:1100px){.logbtn{display:none}}
 @media(max-width:1099px){.mid{grid-template-columns:minmax(0,1fr)}aside{display:none}}
 @media(max-width:900px){.logo{display:none}.bar{flex-wrap:wrap;gap:6px;padding:6px 8px}.players{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:5px}.pl strong{font-size:25px}.pl>span:not(.mug){flex:1;padding-right:0}.pl .fi{display:none}.pl b{overflow:hidden;text-overflow:ellipsis}.bar nav{width:100%;overflow-x:auto}.bar .ghost{flex:none;font-size:16px}.bases{display:flex;scroll-snap-type:x proximity;padding:8px}.base{flex:0 0 min(270px,74vw);scroll-snap-align:center}.dragcard{--w:112px}.hand{--w:112px;justify-content:start;padding-top:16px}.prompt p{font-size:18px}h1{font-size:36px}}
-@media(max-width:900px){.picking .lefts{display:none}.strip{padding:4px 8px}.strip>.ghost{font-size:15px;line-height:1;width:72px;padding:3px 6px}.turnrow{flex-direction:column;align-items:stretch}.lefts{padding:6px 10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.lefts h3{flex:0 1 74px}.left{min-height:36px}.left b{font-size:25px}}
+@media(max-width:900px){.picking .lefts,.picking .heropow{display:none}.heropow{padding:4px 6px 0 8px;flex:1 1 0;gap:5px;font-size:15px}.heropow small{font-size:13px}.cap{width:48px;height:48px}.cap b{font-size:22px}.strip{padding:4px 8px}.strip>.ghost{font-size:15px;line-height:1;width:72px;padding:3px 6px}.turnrow{flex-wrap:wrap;align-items:center}.turnrow .prompt{flex:1 1 100%;min-height:0;padding:6px 10px 0}.prompt .tip{display:none}.prompt .round,.prompt .main{flex:1 1 auto;padding:5px 8px}.lefts{padding:6px 0 0 10px}.lefts h3{display:none}.lefts>div{gap:5px}.left{padding:2px 7px 2px 4px}.left{min-height:36px}.left b{font-size:25px}}
 @media(max-width:560px){.two{grid-template-columns:1fr}.codebox button{margin-left:0;width:100%}.facs{grid-template-columns:1fr 1fr;gap:8px}.fac .fart svg{aspect-ratio:6/5}.fac h3{font-size:19px}.fac p{font-size:16px}.fac .ghost,.fac .main{width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 </style></head><body><div id="app"></div><div id="fx" aria-live="polite"></div><div id="modal"></div>
@@ -76,7 +76,7 @@ const BUILD = '3fa654cd62';
 // ===== engine.js
 // Hungover rules engine. The whole game is a deterministic function of (seed, players, answers):
 // every choice goes through g.ask(), so a saved list of answers can rebuild any game.
-const WIN = 15, HAND_MAX = 10, SAUCE = 2, HANG_MAX = 8, ROUND = 3, SLEEP = 3;
+const WIN = 15, HAND_MAX = 10, SAUCE = 2, HANG_MAX = 8, ROUND = 3, SLEEP = 3, HERO = 3;
 
 function rng(seed) {
   let a = seed >>> 0;
@@ -347,7 +347,10 @@ class Game {
       const kinds = new Set(P.hand.map(u => this.def(this.cards[u]).kind === 'crew' ? 'crew' : 'stunt'));
       for (const what of kinds) out.push({ k: 'round', what });
     }
-    out.push({ k: 'end' }); return out;
+    out.push({ k: 'end' });
+    // Hero Power comes after 'end' so games saved before it existed still replay the same
+    if (!P.powered && P.hang + HERO <= HANG_MAX && P.deck.length + P.discard.length) { if (P.credits.length) out.push({ k: 'hero', what: 'crew' }); if (P.stunts > 0) out.push({ k: 'hero', what: 'stunt' }); }
+    return out;
   }
 
   // ---------- turn structure
@@ -363,7 +366,7 @@ class Game {
   async takeTurn(p) {
     const P = this.players[p]; this.stats = { stunts: 0 }; for (const q of this.players) { q.credits = []; q.stunts = 0; q.crewPlayed = 0; }
     this.say(`\u2014 ${P.name}\u2019s turn \u2014`); await this.beat('turn', { p });
-    P.rounded = false; this.wake(p); P.credits = [{ max: 99, base: null }]; P.stunts = P.floored ? 0 : 1;
+    P.rounded = P.powered = false; this.wake(p); P.credits = [{ max: 99, base: null }]; P.stunts = P.floored ? 0 : 1;
     for (const e of this.allEnts()) { const f = this.def(e).start; if (f && e.ctrl === p && (e.at || e.on)) await f(this, p, e); }
     for (const b of [...this.bases]) { const f = this.bdef(b).start; if (f) await f(this, b, p); }
     const graves = P.discard.filter(u => this.def(this.cards[u]).grave);
@@ -372,6 +375,9 @@ class Game {
       const [m] = await this.ask(p, { type: 'main', title: 'Your turn', opts: this.moves(p) });
       if (m.k === 'end') break;
       if (m.k === 'round') { P.rounded = true; this.say(`${P.name} calls one more round!`); this.gain(p, ROUND); m.what === 'crew' ? this.extraCrew(p) : this.extraStunt(p); await this.beat('push', { p, n: ROUND }); continue; }
+      if (m.k === 'hero') { // costs hangover and one play; a crew play comes off the most restricted allowance
+        P.powered = true; if (m.what === 'crew') P.credits.splice(P.credits.indexOf([...P.credits].sort((a, b) => (a.max - b.max) || (a.base ? -1 : 1))[0]), 1); else P.stunts--;
+        this.say(`${P.name} uses Hero Power and gives up a ${m.what}.`); this.gain(p, HERO); await this.beat('push', { p, n: HERO }); this.draw(p, 1); continue; }
       if (m.k === 'use') { const e = this.cards[m.uid]; e.used = this.turn; this.say(`${this.pn(p)} uses ${this.nm(e)}.`); await this.def(e).use(this, p, e); continue; }
       const d = this.def(this.cards[m.uid]);
       if (d.kind === 'crew') {
@@ -435,7 +441,7 @@ class Game {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
       me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
-      credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded,
+      credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
       bases: this.bases.map(b => ({ uid: b.uid, id: b.id, total: this.total(b), limit: this.limit(b), str: this.players.map(P => this.strength(P.i, b)), mixed: this.players.map(P => this.mixed(P.i, b)),
@@ -772,6 +778,11 @@ const BASES = {
 
 // ===== bot.js
 // Practice opponents and stand-ins. A bot only looks at public information plus its own hand.
+// Hero Power pays off with a clear head and a small hand, giving up a play there is no card for.
+function heroWorth(g, p, what) {
+  const P = g.players[p], crew = P.hand.filter(u => g.def(g.cards[u]).kind === 'crew').length, n = what === 'crew' ? crew : P.hand.length - crew;
+  return P.hang === 0 && P.hand.length <= 3 && n === 0 ? 9 : -1;
+}
 function botAnswer(g, p, req) {
   const R = Math.random, idx = req.opts.map((_, i) => i);
   const top = (f, n = 1) => idx.map(i => [f(req.opts[i]) + R() * 0.3, i]).sort((a, b) => b[0] - a[0]).slice(0, n).map(x => x[1]);
@@ -788,6 +799,7 @@ function botAnswer(g, p, req) {
     req.opts.forEach((o, i) => {
       let v = -1; if (o.k === 'end') v = 0;
       else if (o.k === 'round') { const h = g.players[p].hang; v = (h + 3 <= 3 || (h + 3 <= 5 && g.players[p].hand.length > 5)) && !g.players[p].credits.length && g.players[p].stunts < 1 ? 0.5 + (o.what === 'crew' ? 0.3 : 0) : -1; }
+      else if (o.k === 'hero') v = heroWorth(g, p, o.what);
       else if (o.k === 'use') v = 0.6 + R() * (g.cards[o.uid].id === 'suitcase' ? -0.5 : 0.5);
       else {
         const d = CARDS[g.cards[o.uid].id];
@@ -1284,7 +1296,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Drag a card to where it should go, or click the card and then the place. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
 <section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
-<section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
+<section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p><b>Hero Power:</b> once on each of your turns, whatever your factions, press the round <b>${HERO}</b> button to draw 1 card. It costs ${HERO} hangover and one play: you choose to give up a crew or a stunt you could still have played this turn. You can\u2019t use it with no plays left, or if it would take you past ${HANG_MAX} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
@@ -1354,7 +1366,7 @@ function prompt(t) {
     if (sel && !drag) { const d = CARDS[V.hand.find(c => c.uid === sel).id]; return `<p>${t.now !== undefined ? `Play <b>${esc(d.name)}</b>?` : t.hand.has(sel) ? `<b>${esc(d.name)}</b>: choose ${d.kind === 'oncrew' ? 'a crew' : 'a base'}` : `<b>${esc(d.name)}</b>: ${d.ambush && d.kind === 'now' ? 'play it when a base is about to score' : 'can\u2019t be played right now'}`}</p>${t.now !== undefined ? `<button class="main" data-do="ans" data-a="${t.now}">Play it</button>` : ''}<button class="ghost" data-do="unsel">Back</button>${narrow() ? `<p class="read">${rule(d.text)}${d.push ? ` <span class="pushword">Push ${d.push.n}</span> ${esc(d.push.text)}` : ''}</p>` : ''}`; }
     const none = !V.credits.length && !V.stunts, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
     // the buttons stay while dragging, so nothing on the table shifts
-    return `<p>${drag ? `<b>${esc(CARDS[drag.id].name)}</b>: ${drag.free ? 'drop it on the table to play it' : CARDS[drag.id].kind === 'oncrew' ? 'drop it on a crew' : 'drop it on a base'}` : `<b>Your turn.</b> ${none ? 'No cards left to play.' : 'Drag a card to the table, or click it.'}`}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
+    return `<p class="tip">${drag ? `<b>${esc(CARDS[drag.id].name)}</b>: ${drag.free ? 'drop it on the table to play it' : CARDS[drag.id].kind === 'oncrew' ? 'drop it on a crew' : 'drop it on a base'}` : `<b>Your turn.</b> ${none ? 'No cards left to play.' : 'Drag a card to the table, or click it.'}`}</p>${round.map(([o, i]) => `<button class="round" data-do="ans" data-a="${i}">One more ${o.what} <small>+${ROUND} hangover</small></button>`).join('')}<button class="main" data-do="ans" data-a="${end}">End turn</button>`;
   }
   if (q.type === 'crew' || q.type === 'base') return `<p><b>${esc(q.title)}</b></p>${q.max > 1 ? `<button class="main" data-do="done" ${picked.length < q.min ? 'disabled' : ''}>${picked.length ? 'Done (' + picked.length + ')' : 'Nobody'}</button>` : q.min === 0 ? `<button class="ghost" data-do="none">Skip</button>` : ''}`;
   return `<p><b>${esc(q.title)}</b></p>${hidden ? `<button class="main" data-do="show">Choose</button>` : ''}`;
@@ -1371,7 +1383,7 @@ function table() {
   return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
   ${playedStrip()}
   <div class="mid ${drag && drag.free ? 'dropzone' : ''}"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><div id="peek">${peek()}</div><ol class="log">${logLines()}</ol></aside></div>
-  <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel && !drag ? 'picking' : ''}">${playsLeft(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${drag && drag.uid === c.uid ? 'lifted' : sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
+  <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel && !drag ? 'picking' : ''}">${playsLeft(q)}${heroPower(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${drag && drag.uid === c.uid ? 'lifted' : sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
 }
 // Every card played so far, newest first, in groups of one player's turn.
 function playGroups() {
@@ -1391,6 +1403,18 @@ function playsLeft(q) {
   const lim = cr.filter(k => k.max < 99 || k.base).map(k => { const b = k.base && V.bases.find(x => x.uid === k.base); return `1 only ${k.max < 99 ? 'with power ' + k.max + ' or less' : ''}${k.max < 99 && b ? ', ' : ''}${b ? 'at ' + esc(BASES[b.id].name) : ''}`; });
   const use = q && q.type === 'main' ? q.opts.filter(o => o.k === 'use').length : 0;
   return `<div class="lefts" role="group" aria-label="Still to play this turn" style="--p:${PC[P.i]}"><h3>${P.i === V.me ? 'You can still play' : esc(P.name) + ' can still play'}</h3><div>${tile(EGG, cr.length, 'crew', [...new Set(lim)].map(x => lim.length > 1 && lim.filter(y => y === x).length > 1 ? x.replace('1', lim.filter(y => y === x).length) : x).join('; '))}${tile(BOLT, P.stunts, P.stunts === 1 ? 'stunt' : 'stunts')}${use ? tile(HANDY, use, use === 1 ? 'ability' : 'abilities') : ''}</div></div>`;
+}
+// Hero Power: a bottle cap you can pop once a turn.
+const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
+const heroOpts = q => q && q.type === 'main' ? q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'hero') : [];
+function heroPower(q) {
+  if (V.over != null || V.scoring || V.cur !== V.me) return ''; const o = heroOpts(q), P = V.players[V.me];
+  const why = V.powered ? 'Used this turn' : P.hang + HERO > HANG_MAX ? 'Too hungover' : q && q.type === 'main' && !P.credits.length && !P.stunts ? 'No play to give up' : `Draw 1 card, costs ${P.credits.length && P.stunts ? 'a crew or stunt' : P.credits.length ? 'your crew' : 'your stunt'}`;
+  return `<div class="heropow ${o.length ? '' : 'off'}"><button class="cap" data-do="hero" ${o.length ? '' : 'disabled'} title="Hero Power: draw 1 card for ${HERO} hangover and one crew or stunt play, once a turn" aria-label="Hero Power, ${HERO} hangover. ${why}.">${CAP}<b>${HERO}</b></button><span>Hero Power<small>${why}</small></span></div>`;
+}
+function heroAsk() {
+  const o = heroOpts(myReq()); if (o.length < 2) return o.length && answer([o[0][1]]); const h = Math.min(HANG_MAX, V.players[V.me].hang + HERO);
+  modal(`<h2>Hero Power</h2><p>Draw 1 card. You go to ${h} hangover. ${feel(h)}.</p><p><b>Which play do you give up this turn?</b></p><div class="row">${o.map(([x, i]) => `<button class="main" data-do="use" data-a="${i}">${x.what === 'crew' ? 'A crew' : 'A stunt'}</button>`).join('')}<button class="ghost" data-do="close">Never mind</button></div>`);
 }
 const logLines = () => V.log.slice(-40).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${esc(l.text)}</li>`).join('');
 const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : '<p class="hint">Point at a card to read it here.</p>'; };
@@ -1446,7 +1470,7 @@ const DO = {
     if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
     focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
   },
-  use: d => { closeModal(); answer([+d.a]); },
+  hero: heroAsk, use: d => { closeModal(); answer([+d.a]); },
   player: d => { const P = V.players[+d.i]; modal(`<h2>${esc(P.name)}</h2><p>${P.score} points, ${P.hand} cards in hand, ${P.deck} in deck. ${P.hang} hangover. ${feel(P.hang)}.</p><p>${P.factions.map(f => esc(FACTIONS[f].name)).join(' and ')}</p><h3>Discard pile (${P.discard.length})</h3><div class="gal">${[...P.discard].reverse().map(c => bigCard(c)).join('') || '<p class="hint">Empty.</p>'}</div>`, 'wide'); },
 };
 const narrow = () => matchMedia('(max-width: 1099px)').matches;
