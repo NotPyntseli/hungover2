@@ -63,7 +63,7 @@ class Host {
   save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, answers: this.game.answers, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
-    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, draft: 120, deal: 500, over: 0 }[kind] || 0;
+    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data });
     if (kind === 'score') { const w = data.rank.find(r => r.place === 0), s = w && this.seats[w.p]; if (s && s.robot && Math.random() < .4) setTimeout(() => { const f = this.game && this.game.players[w.p].factions; if (f) this.taunt(w.p, ['mock', 'nice', ...f, ...f][Math.floor(Math.random() * 6)]); }, 1500 * this.speed); }
     if (wait) await new Promise(r => setTimeout(r, wait * this.speed));

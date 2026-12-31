@@ -24,6 +24,7 @@ class Game {
   // snake draft: once round the table, then back the other way
   async draft() {
     const n = this.players.length, order = Array.from({ length: n }, (_, k) => (this.first + k) % n);
+    this.cur = this.first; await this.beat('first', { p: this.first });
     for (const p of [...order, ...[...order].reverse()]) {
       if (this.players[p].factions.length > 1) continue;
       const taken = this.players.flatMap(q => q.factions); this.cur = p;
@@ -376,7 +377,7 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
+      me: p, first: this.first, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),

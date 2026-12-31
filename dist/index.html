@@ -64,7 +64,7 @@ footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-co
 .gal{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;--w:min(230px,41vw)}.copies{text-align:center}.copies small{display:block;margin-top:4px}.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs button{display:flex;align-items:center;gap:6px;min-height:44px;padding:3px 11px;border-radius:10px;background:#1b1036;border:2px solid var(--c)}.tabs .on{background:var(--c)}.tabs svg{width:26px;height:26px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px 26px}.rules .hot{background:#4b2f12;border-radius:12px;padding:12px 16px;grid-row:span 2}.rules ul{padding-left:20px;margin:8px 0}.rules section p+p{margin-top:8px}.copytext{user-select:all;overflow-wrap:anywhere;font-size:22px}
 .srow{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;border-left:8px solid var(--p);background:#1b1036;border-radius:8px;padding:8px 14px;font-size:22px}.srow i,.srow em{font-style:normal;color:var(--soft);font-size:18px}.srow b{font-size:32px;color:var(--sun);line-height:1}.final{display:grid;gap:8px}.final .srow{grid-template-columns:1fr auto auto}
-#fx{position:fixed;inset:0;pointer-events:none;display:grid;place-items:center;z-index:30}.banner{font:400 clamp(38px,7vw,72px) var(--disp);background:var(--p,var(--sun));color:var(--dk);padding:14px 44px;transform:rotate(-2deg);border-radius:10px;animation:pop .25s}.gold{font-size:clamp(28px,5vw,54px);text-align:center}.played{--w:min(380px,56vh,86vw);display:grid;gap:8px;justify-items:center;animation:pop .2s}.played>.by{font-size:26px;font-weight:700;background:#140a2b;border-radius:10px;padding:2px 16px}.scorebox{background:var(--pan);border:4px solid var(--sun);border-radius:18px;padding:20px 24px;display:grid;gap:8px;width:min(520px,92vw);animation:pop .25s}
+#fx{position:fixed;inset:0;pointer-events:none;display:grid;place-items:center;z-index:30}.banner{font:400 clamp(38px,7vw,72px) var(--disp);background:var(--p,var(--sun));color:var(--dk);padding:14px 44px;transform:rotate(-2deg);border-radius:10px;animation:pop .25s}body:has(.lots:not(.done)) .who{visibility:hidden}.lots{background:var(--pan);border:4px solid var(--sun);border-radius:20px;padding:24px 34px;display:grid;gap:10px;min-width:min(420px,90vw);text-align:center;animation:pop .25s}.lots b{font-size:28px;line-height:1.1;padding:9px 18px;border-radius:12px;border:3px solid var(--p);color:var(--p)}.lots .lit{background:var(--p);color:var(--dk)}.lots.done .lit{transform:scale(1.07);transition:transform .2s}.lots p{font:400 28px var(--disp);color:var(--sun)}.gold{font-size:clamp(28px,5vw,54px);text-align:center}.played{--w:min(380px,56vh,86vw);display:grid;gap:8px;justify-items:center;animation:pop .2s}.played>.by{font-size:26px;font-weight:700;background:#140a2b;border-radius:10px;padding:2px 16px}.scorebox{background:var(--pan);border:4px solid var(--sun);border-radius:18px;padding:20px 24px;display:grid;gap:8px;width:min(520px,92vw);animation:pop .25s}
 .roar{position:relative;width:min(560px,92vw);display:grid;justify-items:center}.roar svg{width:78%;overflow:visible;animation:rr 1.7s}.roar b{font:400 clamp(54px,12vw,120px)/1 var(--disp);color:var(--hot);-webkit-text-stroke:3px var(--dk);paint-order:stroke;margin-top:-.45em;animation:shake .09s infinite alternate}.roar i{position:absolute;top:30%;left:50%;width:120px;height:120px;margin:-60px;border-radius:50%;border:10px solid var(--sun);animation:ring 1.1s infinite}.roar i:nth-child(2){animation-delay:.25s}.roar i:nth-child(3){animation-delay:.5s}
 @keyframes pop{from{transform:scale(.7);opacity:0}}@keyframes shake{from{transform:rotate(-3deg)}to{transform:rotate(2deg) scale(1.05)}}@keyframes ring{from{transform:scale(.3);opacity:1}to{transform:scale(5);opacity:0}}@keyframes rr{0%{transform:scale(.5)}18%{transform:scale(1.12) rotate(-5deg)}70%{transform:scale(1.08) rotate(3deg)}100%{transform:scale(1)}}
 @media(min-width:1100px){.logbtn{display:none}}
@@ -114,6 +114,7 @@ class Game {
   // snake draft: once round the table, then back the other way
   async draft() {
     const n = this.players.length, order = Array.from({ length: n }, (_, k) => (this.first + k) % n);
+    this.cur = this.first; await this.beat('first', { p: this.first });
     for (const p of [...order, ...[...order].reverse()]) {
       if (this.players[p].factions.length > 1) continue;
       const taken = this.players.flatMap(q => q.factions); this.cur = p;
@@ -466,7 +467,7 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
+      me: p, first: this.first, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
@@ -1147,6 +1148,7 @@ const Sound = (() => {
   const tone = (f, t, d, type = 'triangle', v = .12, to) => { const a = ctx(); if (!a) return; const o = a.createOscillator(), n = a.createGain(), s = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); n.gain.setValueAtTime(0, s); n.gain.linearRampToValueAtTime(v, s + .012); n.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(n).connect(a.destination); o.start(s); o.stop(s + d + .05); };
   const FX = {
     play() { tone(190, 0, .12, 'triangle', .2, 90); }, stunt() { tone(420, 0, .12, 'square', .05, 760); tone(620, .09, .16, 'triangle', .1); },
+    tick() { tone(900, 0, .04, 'square', .035); },
     turn() { tone(660, 0, .3, 'sine', .14); tone(990, .12, .45, 'sine', .12); }, destroy() { tone(240, 0, .28, 'sawtooth', .07, 50); },
     push() { [0, .11, .22, .33].forEach((t, i) => tone(260 + i * 45, t, .1, 'sine', .16, 180 + i * 45)); },
     full() { [0, .14, .28].forEach(t => tone(520, t, .12, 'square', .05)); }, score() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)); },
@@ -1257,7 +1259,7 @@ class Host {
   save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, answers: this.game.answers, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
-    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, draft: 120, deal: 500, over: 0 }[kind] || 0;
+    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data });
     if (kind === 'score') { const w = data.rank.find(r => r.place === 0), s = w && this.seats[w.p]; if (s && s.robot && Math.random() < .4) setTimeout(() => { const f = this.game && this.game.players[w.p].factions; if (f) this.taunt(w.p, ['mock', 'nice', ...f, ...f][Math.floor(Math.random() * 6)]); }, 1500 * this.speed); }
     if (wait) await new Promise(r => setTimeout(r, wait * this.speed));
@@ -1342,10 +1344,17 @@ function effect(f) {
   if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
   if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
+  if (f.kind === 'first') return drawFirst(f.p);
   if (f.kind === 'duel') { Sound.play('full'); flash(`<div class="banner gold">Tied! ${f.who.includes(V.me) ? 'Get ahead to win' : f.who.map(i => esc(V.players[i].name)).join(' v ')}</div>`, 2600); }
   if (f.kind === 'full') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="banner gold">${esc(BASES[b.id].name)} is full!</div>`, 1000); }
   if (f.kind === 'score') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="scorebox"><h2>${esc(BASES[b.id].name)}</h2>${f.rank.map(r => `<div class="srow" style="--p:${PC[r.p]}"><i>${['1st', '2nd', '3rd', '4th'][r.place]}</i><span>${esc(V.players[r.p].name)}</span><em>${r.v} power</em><b>+${r.n}</b></div>`).join('')}</div>`, 3000); }
   if (f.kind === 'push' && f.p != null) { const el = document.querySelector(`[data-player="${f.p}"] .mug`); if (el && !calm.matches) el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg) scale(1.25)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'none' }], 600); }
+}
+// The random draw for who picks first: a light runs round the names, slows down and stops.
+function drawFirst(p) {
+  flash(`<div class="lots"><h2>Who picks first?</h2>${V.players.map(P => `<b style="--p:${PC[P.i]}">${esc(P.name)}</b>`).join('')}<p>&nbsp;</p></div>`, 3300);
+  const box = $('#fx .lots'), l = [...box.querySelectorAll('b')], n = l.length, steps = calm.matches ? 1 : n * Math.ceil(12 / n) + 1; let i = 0;
+  const go = () => { if (!box.isConnected) return; const at = (p + 1 - steps + i + n * steps) % n; l.forEach((x, k) => x.classList.toggle('lit', k === at)); i++; if (i < steps) { Sound.play('tick'); setTimeout(go, 60 + 190 * (i / steps) ** 2); } else { box.classList.add('done'); box.querySelector('p').textContent = p === V.me ? 'You pick first!' : V.players[p].name + ' picks first!'; Sound.play('turn'); } }; go();
 }
 let flashTimer; function flash(html, ms) { const fx = $('#fx'); clearTimeout(flashTimer); fx.innerHTML = html; flashTimer = setTimeout(() => { fx.innerHTML = ''; }, ms); }
 function roar() {
@@ -1358,7 +1367,7 @@ function modal(html, cls = '') { closeModal(); const m = $('#modal'); m.classNam
 const closeModal = () => { const m = $('#modal'); m.className = ''; m.innerHTML = ''; };
 const RULES = `<h2>How to play Hungover</h2>
 <p>You run two gangs at a late-night market. Send your crew to the bases, fill them up and take the points. <b>First to ${WIN} points wins.</b></p>
-<div class="rules"><section><h3>Setting up</h3><p>Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
+<div class="rules"><section><h3>Setting up</h3><p>A random draw decides who goes first. Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
 <section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Drag a card to where it should go, or click the card and then the place. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
 <section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. The number is green when it is above the printed power and red when it is below, and the crew lists what changed it. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
@@ -1401,8 +1410,8 @@ function lobby() {
 function draft() {
   const q = myReq(), mine = q && q.type === 'draft', open = mine ? q.opts.map(o => o.id) : [];
   const owner = f => V.players.find(P => P.factions.includes(f));
-  return `<main class="draft"><h1>${mine ? 'Pick a faction' : V.asking != null ? esc(V.players[V.asking].name) + ' is picking' : 'Dealing\u2026'}</h1><p class="lead">Two factions each. Picking goes round the table and then back again, so the last player picks twice in a row.</p>${linkState ? `<p class="warn">${linkState}</p>` : ''}
-  <div class="who">${V.players.map(P => `<span style="--p:${PC[P.i]}">${esc(P.name)}: ${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ') || '\u2026'}</span>`).join('')}</div>
+  return `<main class="draft"><h1>${mine ? 'Pick a faction' : V.asking != null ? esc(V.players[V.asking].name) + ' is picking' : 'Dealing\u2026'}</h1><p class="lead">Two factions each. The first player is drawn at random. Picking goes round the table and then back again, so the last player picks twice in a row. The first to pick also takes the first turn.</p>${linkState ? `<p class="warn">${linkState}</p>` : ''}
+  <div class="who">${V.players.map((_, k) => V.players[((V.first || 0) + k) % V.players.length]).map((P, k) => `<span style="--p:${PC[P.i]}">${k + 1}. ${esc(P.name)}: ${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ') || '\u2026'}</span>`).join('')}</div>
   <div class="facs">${Object.entries(FACTIONS).map(([k, f]) => { const o = owner(k), i = open.indexOf(k); return `<div class="fac ${o ? 'taken' : ''}" style="--c:${f.c};--d:${f.d};--p:${o ? PC[o.i] : 'transparent'}"><div class="fart">${artFor({ tourists: 'zib', gym: 'rexina', janitors: 'mop', bargain: 'markdown', appliances: 'toaster', loophole: 'nettle', adjuncts: 'grad', brunch: 'mimosa', houseplants: 'cactus', haunts: 'draughty', teatime: 'duchess', hussars: 'marshal' }[k])}</div><h3>${esc(f.name)}</h3><p>${esc(f.blurb)}</p><div class="row">${o ? `<b>${esc(o.name)}</b>` : i >= 0 ? `<button class="main" data-do="ans" data-a="${i}">Pick</button>` : ''}<button class="ghost" data-do="gal" data-f="${k}">See cards</button></div></div>`; }).join('')}</div><div class="row"><button class="ghost" data-do="quitask">Leave</button>${topBtns()}</div></main>`;
 }
 const feel = h => h >= 6 ? 'Next turn: one card fewer, a wobbly first crew, no stunt' : h >= 4 ? 'Next turn: one card fewer and a wobbly first crew' : h >= 2 ? 'Next turn: one card fewer' : h ? 'Not enough to feel' : 'Clear head';

@@ -45,10 +45,17 @@ function effect(f) {
   if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
   if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
+  if (f.kind === 'first') return drawFirst(f.p);
   if (f.kind === 'duel') { Sound.play('full'); flash(`<div class="banner gold">Tied! ${f.who.includes(V.me) ? 'Get ahead to win' : f.who.map(i => esc(V.players[i].name)).join(' v ')}</div>`, 2600); }
   if (f.kind === 'full') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="banner gold">${esc(BASES[b.id].name)} is full!</div>`, 1000); }
   if (f.kind === 'score') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="scorebox"><h2>${esc(BASES[b.id].name)}</h2>${f.rank.map(r => `<div class="srow" style="--p:${PC[r.p]}"><i>${['1st', '2nd', '3rd', '4th'][r.place]}</i><span>${esc(V.players[r.p].name)}</span><em>${r.v} power</em><b>+${r.n}</b></div>`).join('')}</div>`, 3000); }
   if (f.kind === 'push' && f.p != null) { const el = document.querySelector(`[data-player="${f.p}"] .mug`); if (el && !calm.matches) el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg) scale(1.25)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'none' }], 600); }
+}
+// The random draw for who picks first: a light runs round the names, slows down and stops.
+function drawFirst(p) {
+  flash(`<div class="lots"><h2>Who picks first?</h2>${V.players.map(P => `<b style="--p:${PC[P.i]}">${esc(P.name)}</b>`).join('')}<p>&nbsp;</p></div>`, 3300);
+  const box = $('#fx .lots'), l = [...box.querySelectorAll('b')], n = l.length, steps = calm.matches ? 1 : n * Math.ceil(12 / n) + 1; let i = 0;
+  const go = () => { if (!box.isConnected) return; const at = (p + 1 - steps + i + n * steps) % n; l.forEach((x, k) => x.classList.toggle('lit', k === at)); i++; if (i < steps) { Sound.play('tick'); setTimeout(go, 60 + 190 * (i / steps) ** 2); } else { box.classList.add('done'); box.querySelector('p').textContent = p === V.me ? 'You pick first!' : V.players[p].name + ' picks first!'; Sound.play('turn'); } }; go();
 }
 let flashTimer; function flash(html, ms) { const fx = $('#fx'); clearTimeout(flashTimer); fx.innerHTML = html; flashTimer = setTimeout(() => { fx.innerHTML = ''; }, ms); }
 function roar() {
@@ -61,7 +68,7 @@ function modal(html, cls = '') { closeModal(); const m = $('#modal'); m.classNam
 const closeModal = () => { const m = $('#modal'); m.className = ''; m.innerHTML = ''; };
 const RULES = `<h2>How to play Hungover</h2>
 <p>You run two gangs at a late-night market. Send your crew to the bases, fill them up and take the points. <b>First to ${WIN} points wins.</b></p>
-<div class="rules"><section><h3>Setting up</h3><p>Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
+<div class="rules"><section><h3>Setting up</h3><p>A random draw decides who goes first. Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
 <section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Drag a card to where it should go, or click the card and then the place. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
 <section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. The number is green when it is above the printed power and red when it is below, and the crew lists what changed it. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
@@ -104,8 +111,8 @@ function lobby() {
 function draft() {
   const q = myReq(), mine = q && q.type === 'draft', open = mine ? q.opts.map(o => o.id) : [];
   const owner = f => V.players.find(P => P.factions.includes(f));
-  return `<main class="draft"><h1>${mine ? 'Pick a faction' : V.asking != null ? esc(V.players[V.asking].name) + ' is picking' : 'Dealing\u2026'}</h1><p class="lead">Two factions each. Picking goes round the table and then back again, so the last player picks twice in a row.</p>${linkState ? `<p class="warn">${linkState}</p>` : ''}
-  <div class="who">${V.players.map(P => `<span style="--p:${PC[P.i]}">${esc(P.name)}: ${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ') || '\u2026'}</span>`).join('')}</div>
+  return `<main class="draft"><h1>${mine ? 'Pick a faction' : V.asking != null ? esc(V.players[V.asking].name) + ' is picking' : 'Dealing\u2026'}</h1><p class="lead">Two factions each. The first player is drawn at random. Picking goes round the table and then back again, so the last player picks twice in a row. The first to pick also takes the first turn.</p>${linkState ? `<p class="warn">${linkState}</p>` : ''}
+  <div class="who">${V.players.map((_, k) => V.players[((V.first || 0) + k) % V.players.length]).map((P, k) => `<span style="--p:${PC[P.i]}">${k + 1}. ${esc(P.name)}: ${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ') || '\u2026'}</span>`).join('')}</div>
   <div class="facs">${Object.entries(FACTIONS).map(([k, f]) => { const o = owner(k), i = open.indexOf(k); return `<div class="fac ${o ? 'taken' : ''}" style="--c:${f.c};--d:${f.d};--p:${o ? PC[o.i] : 'transparent'}"><div class="fart">${artFor({ tourists: 'zib', gym: 'rexina', janitors: 'mop', bargain: 'markdown', appliances: 'toaster', loophole: 'nettle', adjuncts: 'grad', brunch: 'mimosa', houseplants: 'cactus', haunts: 'draughty', teatime: 'duchess', hussars: 'marshal' }[k])}</div><h3>${esc(f.name)}</h3><p>${esc(f.blurb)}</p><div class="row">${o ? `<b>${esc(o.name)}</b>` : i >= 0 ? `<button class="main" data-do="ans" data-a="${i}">Pick</button>` : ''}<button class="ghost" data-do="gal" data-f="${k}">See cards</button></div></div>`; }).join('')}</div><div class="row"><button class="ghost" data-do="quitask">Leave</button>${topBtns()}</div></main>`;
 }
 const feel = h => h >= 6 ? 'Next turn: one card fewer, a wobbly first crew, no stunt' : h >= 4 ? 'Next turn: one card fewer and a wobbly first crew' : h >= 2 ? 'Next turn: one card fewer' : h ? 'Not enough to feel' : 'Clear head';

@@ -5,6 +5,7 @@ const Sound = (() => {
   const tone = (f, t, d, type = 'triangle', v = .12, to) => { const a = ctx(); if (!a) return; const o = a.createOscillator(), n = a.createGain(), s = a.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); n.gain.setValueAtTime(0, s); n.gain.linearRampToValueAtTime(v, s + .012); n.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(n).connect(a.destination); o.start(s); o.stop(s + d + .05); };
   const FX = {
     play() { tone(190, 0, .12, 'triangle', .2, 90); }, stunt() { tone(420, 0, .12, 'square', .05, 760); tone(620, .09, .16, 'triangle', .1); },
+    tick() { tone(900, 0, .04, 'square', .035); },
     turn() { tone(660, 0, .3, 'sine', .14); tone(990, .12, .45, 'sine', .12); }, destroy() { tone(240, 0, .28, 'sawtooth', .07, 50); },
     push() { [0, .11, .22, .33].forEach((t, i) => tone(260 + i * 45, t, .1, 'sine', .16, 180 + i * 45)); },
     full() { [0, .14, .28].forEach(t => tone(520, t, .12, 'square', .05)); }, score() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)); },
