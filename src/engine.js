@@ -16,7 +16,7 @@ class Game {
   // players: [{name, factions:[a,b]}]; io: {ask(p, req) -> Promise<number[]>, beat(kind, data) -> Promise}
   constructor(seed, players, io, answers = []) {
     this.rand = rng(seed); this.io = io; this.answers = answers; this.cursor = 0;
-    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null;
+    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null; this.duel = null;
     this.stats = { stunts: 0 }; this.asking = null; this.scoring = null; this.dead = false;
     this.players = players.map((p, i) => ({ i, name: p.name, factions: p.factions ? [...p.factions] : [], score: 0, hand: [], deck: [], discard: [], credits: [], stunts: 0, hang: 0 }));
     this.bases = []; this.baseDeck = []; this.baseDiscard = []; this.first = Math.floor(this.rand() * players.length);
@@ -145,7 +145,7 @@ class Game {
   }
 
   // ---------- effects
-  points(p, n, why) { if (!n) return; const P = this.players[p]; P.score = Math.max(0, P.score + n); this.say(`${this.pn(p)} ${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}${why ? ' (' + why + ')' : ''}.`); }
+  points(p, n, why) { if (!n || !this.playing(p)) return; const P = this.players[p]; P.score = Math.max(0, P.score + n); this.say(`${this.pn(p)} ${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}${why ? ' (' + why + ')' : ''}.`); }
   // ---------- hangover: gained by pushing, felt at the start of your next turn
   gain(p, n) { const P = this.players[p], was = P.hang; P.hang = Math.min(HANG_MAX, P.hang + n); if (P.hang > was) this.say(`${this.pn(p)} gains ${P.hang - was} hangover.`); }
   lose(p, n) { const P = this.players[p], k = Math.min(n, P.hang); P.hang -= k; if (k) this.say(`${this.pn(p)} loses ${k} hangover.`); return k; }
@@ -280,12 +280,16 @@ class Game {
   // ---------- turn structure
   async run() {
     await this.draft(); await this.setup(); await this.beat('deal');
-    while (this.over == null && !this.dead) { this.turn++; await this.takeTurn(this.cur); this.checkWin(); if (this.over == null) this.cur = (this.cur + 1) % this.players.length; }
+    while (this.over == null && !this.dead) { this.turn++; await this.takeTurn(this.cur); await this.checkWin(); if (this.over == null) do this.cur = (this.cur + 1) % this.players.length; while (!this.playing(this.cur)); }
     this.asking = null; await this.beat('over'); return this.over;
   }
-  checkWin() {
-    const top = Math.max(...this.players.map(p => p.score)); if (top < WIN && this.turn < 400) return;
-    let w = this.players.filter(p => p.score === top); const clear = Math.min(...w.map(p => p.hang)); w = w.filter(p => p.hang === clear); if (w.length === 1 || this.turn >= 400) { this.over = w[0].i; this.say(`${w[0].name} wins the game!`); }
+  // Level at the top on 15 or more: the tied players play on alone until one of them is ahead after a turn.
+  playing(p) { return !this.duel || this.duel.includes(p); }
+  async checkWin() {
+    const l = this.players.filter(p => this.playing(p.i)), top = Math.max(...l.map(p => p.score)); if (!this.duel && top < WIN && this.turn < 400) return;
+    const w = l.filter(p => p.score === top); if (w.length === 1 || this.turn >= 400) { this.over = w[0].i; this.say(`${w[0].name} wins the game!`); return; }
+    if (this.duel && this.duel.length === w.length) return;
+    this.duel = w.map(p => p.i); const names = w.map(p => p.name); this.say(`Tied on ${top}! ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} play on until one is ahead.`); await this.beat('duel', { who: this.duel });
   }
   async takeTurn(p) {
     const P = this.players[p]; this.stats = { stunts: 0 }; for (const q of this.players) { q.credits = []; q.stunts = 0; q.crewPlayed = 0; }
@@ -322,7 +326,7 @@ class Game {
     for (const c of Object.values(this.cards)) c.temp = 0;
   }
   rank(b) {
-    let l = this.players.map(P => ({ p: P.i, v: this.strength(P.i, b), h: P.hang })).filter(x => x.v > 0 || this.mine(x.p, b).length);
+    let l = this.players.map(P => ({ p: P.i, v: this.strength(P.i, b), h: P.hang })).filter(x => this.playing(x.p) && (x.v > 0 || this.mine(x.p, b).length));
     const dir = this.bdef(b).reverse ? -1 : 1; const ahead = (y, x) => dir * (y.v - x.v) || x.h - y.h; // ties go to the clearer head
     l.sort((a, c) => ahead(c, a));
     for (const x of l) x.place = l.filter(y => ahead(y, x) > 0).length;
@@ -330,7 +334,7 @@ class Game {
   }
   async score(b, cur) {
     const bd = this.bdef(b); this.scoring = b.uid; this.say(`${bd.name} is full!`); await this.beat('full', { base: b.uid });
-    const order = [cur, ...this.others(cur)];
+    const order = [cur, ...this.others(cur)].filter(p => this.playing(p));
     for (let acted = true; acted;) { // ambush window: keep going round until everyone passes
       acted = false;
       for (const p of order) for (;;) {
@@ -364,7 +368,7 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
+      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),

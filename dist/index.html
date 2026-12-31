@@ -36,7 +36,7 @@ small{font-size:15px;color:var(--soft)}
 /* table */
 .table{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
 .bar{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#140a2b}.logo{font:400 26px var(--disp);color:var(--sun)}.players{display:flex;gap:8px;flex:1;flex-wrap:wrap}.bar nav{display:flex;gap:6px}.bar .ghost{padding:4px 11px}
-.pl{display:flex;align-items:center;gap:9px;background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:4px 9px;line-height:1.1}.pl.cur{border-color:var(--p);background:#3a2468}.pl strong{font-size:30px;color:var(--p);min-width:1.1ch;text-align:center}.pl small{display:block;font-size:14px}.pl>span:not(.mug){position:relative;padding-right:46px}.fi{position:absolute;right:0;bottom:0;display:flex}.fi svg{width:21px;height:21px}
+.pl{display:flex;align-items:center;gap:9px;background:var(--pan);border:2px solid var(--line);border-radius:12px;padding:4px 9px;line-height:1.1}.pl.cur{border-color:var(--p);background:#3a2468}.pl.out{opacity:.5}.pl strong{font-size:30px;color:var(--p);min-width:1.1ch;text-align:center}.pl small{display:block;font-size:14px}.pl>span:not(.mug){position:relative;padding-right:46px}.fi{position:absolute;right:0;bottom:0;display:flex}.fi svg{width:21px;height:21px}
 .mug{position:relative;width:36px;height:36px;display:inline-block;flex:none}.mug svg{width:100%;height:100%}.mug b{position:absolute;left:5px;width:22px;top:9px;text-align:center;font-size:18px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 .mid{display:grid;grid-template-columns:minmax(0,1fr) 310px}.bases{display:grid;grid-template-columns:repeat(var(--n),minmax(190px,1fr));gap:10px;padding:10px 12px;overflow:auto hidden}
 .base{overflow:hidden auto;border-radius:14px;background:#24154680;border:3px solid transparent;display:flex;flex-direction:column;gap:6px;padding:5px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.base>*{flex:none}.base.full{border-color:var(--sun)}.base.target{border-color:#7dffb0;background:#1f4a3f;cursor:pointer}.base.scoring{border-color:var(--hot)}
@@ -101,7 +101,7 @@ class Game {
   // players: [{name, factions:[a,b]}]; io: {ask(p, req) -> Promise<number[]>, beat(kind, data) -> Promise}
   constructor(seed, players, io, answers = []) {
     this.rand = rng(seed); this.io = io; this.answers = answers; this.cursor = 0;
-    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null;
+    this.cards = {}; this.uid = 1; this.log = []; this.plays = []; this.turn = 0; this.cur = 0; this.over = null; this.duel = null;
     this.stats = { stunts: 0 }; this.asking = null; this.scoring = null; this.dead = false;
     this.players = players.map((p, i) => ({ i, name: p.name, factions: p.factions ? [...p.factions] : [], score: 0, hand: [], deck: [], discard: [], credits: [], stunts: 0, hang: 0 }));
     this.bases = []; this.baseDeck = []; this.baseDiscard = []; this.first = Math.floor(this.rand() * players.length);
@@ -230,7 +230,7 @@ class Game {
   }
 
   // ---------- effects
-  points(p, n, why) { if (!n) return; const P = this.players[p]; P.score = Math.max(0, P.score + n); this.say(`${this.pn(p)} ${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}${why ? ' (' + why + ')' : ''}.`); }
+  points(p, n, why) { if (!n || !this.playing(p)) return; const P = this.players[p]; P.score = Math.max(0, P.score + n); this.say(`${this.pn(p)} ${n > 0 ? 'gains' : 'loses'} ${Math.abs(n)} point${Math.abs(n) === 1 ? '' : 's'}${why ? ' (' + why + ')' : ''}.`); }
   // ---------- hangover: gained by pushing, felt at the start of your next turn
   gain(p, n) { const P = this.players[p], was = P.hang; P.hang = Math.min(HANG_MAX, P.hang + n); if (P.hang > was) this.say(`${this.pn(p)} gains ${P.hang - was} hangover.`); }
   lose(p, n) { const P = this.players[p], k = Math.min(n, P.hang); P.hang -= k; if (k) this.say(`${this.pn(p)} loses ${k} hangover.`); return k; }
@@ -365,12 +365,16 @@ class Game {
   // ---------- turn structure
   async run() {
     await this.draft(); await this.setup(); await this.beat('deal');
-    while (this.over == null && !this.dead) { this.turn++; await this.takeTurn(this.cur); this.checkWin(); if (this.over == null) this.cur = (this.cur + 1) % this.players.length; }
+    while (this.over == null && !this.dead) { this.turn++; await this.takeTurn(this.cur); await this.checkWin(); if (this.over == null) do this.cur = (this.cur + 1) % this.players.length; while (!this.playing(this.cur)); }
     this.asking = null; await this.beat('over'); return this.over;
   }
-  checkWin() {
-    const top = Math.max(...this.players.map(p => p.score)); if (top < WIN && this.turn < 400) return;
-    let w = this.players.filter(p => p.score === top); const clear = Math.min(...w.map(p => p.hang)); w = w.filter(p => p.hang === clear); if (w.length === 1 || this.turn >= 400) { this.over = w[0].i; this.say(`${w[0].name} wins the game!`); }
+  // Level at the top on 15 or more: the tied players play on alone until one of them is ahead after a turn.
+  playing(p) { return !this.duel || this.duel.includes(p); }
+  async checkWin() {
+    const l = this.players.filter(p => this.playing(p.i)), top = Math.max(...l.map(p => p.score)); if (!this.duel && top < WIN && this.turn < 400) return;
+    const w = l.filter(p => p.score === top); if (w.length === 1 || this.turn >= 400) { this.over = w[0].i; this.say(`${w[0].name} wins the game!`); return; }
+    if (this.duel && this.duel.length === w.length) return;
+    this.duel = w.map(p => p.i); const names = w.map(p => p.name); this.say(`Tied on ${top}! ${names.slice(0, -1).join(', ')} and ${names[names.length - 1]} play on until one is ahead.`); await this.beat('duel', { who: this.duel });
   }
   async takeTurn(p) {
     const P = this.players[p]; this.stats = { stunts: 0 }; for (const q of this.players) { q.credits = []; q.stunts = 0; q.crewPlayed = 0; }
@@ -407,7 +411,7 @@ class Game {
     for (const c of Object.values(this.cards)) c.temp = 0;
   }
   rank(b) {
-    let l = this.players.map(P => ({ p: P.i, v: this.strength(P.i, b), h: P.hang })).filter(x => x.v > 0 || this.mine(x.p, b).length);
+    let l = this.players.map(P => ({ p: P.i, v: this.strength(P.i, b), h: P.hang })).filter(x => this.playing(x.p) && (x.v > 0 || this.mine(x.p, b).length));
     const dir = this.bdef(b).reverse ? -1 : 1; const ahead = (y, x) => dir * (y.v - x.v) || x.h - y.h; // ties go to the clearer head
     l.sort((a, c) => ahead(c, a));
     for (const x of l) x.place = l.filter(y => ahead(y, x) > 0).length;
@@ -415,7 +419,7 @@ class Game {
   }
   async score(b, cur) {
     const bd = this.bdef(b); this.scoring = b.uid; this.say(`${bd.name} is full!`); await this.beat('full', { base: b.uid });
-    const order = [cur, ...this.others(cur)];
+    const order = [cur, ...this.others(cur)].filter(p => this.playing(p));
     for (let acted = true; acted;) { // ambush window: keep going round until everyone passes
       acted = false;
       for (const p of order) for (;;) {
@@ -449,7 +453,7 @@ class Game {
   view(p) {
     const ent = c => ({ uid: c.uid, id: c.id, owner: c.owner, ctrl: c.ctrl, tok: c.tok, temp: c.temp, steam: c.steam, used: c.used === this.turn });
     return {
-      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
+      me: p, ready: !!this.ready, turn: this.turn, cur: this.cur, over: this.over, duel: this.duel, scoring: this.scoring, log: this.log.slice(-60), plays: this.plays.slice(-80), baseDeck: this.baseDeck.length,
       credits: p == null ? [] : this.players[p].credits, stunts: p == null ? 0 : this.players[p].stunts, rounded: p != null && this.players[p].rounded, powered: p != null && !!this.players[p].powered,
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
@@ -1207,7 +1211,7 @@ class Host {
   save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, answers: this.game.answers, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
-    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, draft: 120, deal: 500, over: 0 }[kind] || 0;
+    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data }); if (wait) await new Promise(r => setTimeout(r, wait * this.speed));
   }
   answer(seat, n, a) { const q = this.pending; if (!q || q.p !== seat || q.n !== n || !Game.valid(q.req, a)) return; this.pending = null; q.res(a); }
@@ -1286,6 +1290,7 @@ function effect(f) {
   if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
   if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
+  if (f.kind === 'duel') { Sound.play('full'); flash(`<div class="banner gold">Tied! ${f.who.includes(V.me) ? 'Get ahead to win' : f.who.map(i => esc(V.players[i].name)).join(' v ')}</div>`, 2600); }
   if (f.kind === 'full') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="banner gold">${esc(BASES[b.id].name)} is full!</div>`, 1000); }
   if (f.kind === 'score') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="scorebox"><h2>${esc(BASES[b.id].name)}</h2>${f.rank.map(r => `<div class="srow" style="--p:${PC[r.p]}"><i>${['1st', '2nd', '3rd', '4th'][r.place]}</i><span>${esc(V.players[r.p].name)}</span><em>${r.v} power</em><b>+${r.n}</b></div>`).join('')}</div>`, 3000); }
   if (f.kind === 'push' && f.p != null) { const el = document.querySelector(`[data-player="${f.p}"] .mug`); if (el && !calm.matches) el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg) scale(1.25)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'none' }], 600); }
@@ -1306,6 +1311,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p><b>Hero Power:</b> once on each of your turns, whatever your factions, press the round <b>${HERO}</b> button to draw 1 card. It costs ${HERO} hangover and one play: you choose to give up a crew or a stunt you could still have played this turn. You can\u2019t use it with no plays left, or if it would take you past ${HANG_MAX} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
+<section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
@@ -1370,7 +1376,7 @@ function baseCol(b, t) {
 function prompt(t) {
   const q = myReq(); if (linkState) return `<p>${linkState}</p>`;
   if (V.over != null) return `<p>${esc(V.players[V.over].name)} wins!</p><button class="main" data-do="results">Results</button>`;
-  if (!q) return `<p>${V.asking != null && V.asking !== V.me ? `Waiting for <b style="color:${PC[V.asking]}">${esc(V.players[V.asking].name)}</b>${seats[V.asking] && !seats[V.asking].on ? ' (disconnected)' : ''}` : '\u2026'}</p>${lob && lob.me === 0 && V.asking != null && seats[V.asking] && !seats[V.asking].on && !seats[V.asking].bot ? `<button class="main" data-do="stand" data-i="${V.asking}">Let the computer play for them</button>` : ''}`;
+  if (!q) return `<p>${V.duel && !V.duel.includes(V.me) ? 'You\u2019re out of the tiebreak. ' : ''}${V.asking != null && V.asking !== V.me ? `Waiting for <b style="color:${PC[V.asking]}">${esc(V.players[V.asking].name)}</b>${seats[V.asking] && !seats[V.asking].on ? ' (disconnected)' : ''}` : '\u2026'}</p>${lob && lob.me === 0 && V.asking != null && seats[V.asking] && !seats[V.asking].on && !seats[V.asking].bot ? `<button class="main" data-do="stand" data-i="${V.asking}">Let the computer play for them</button>` : ''}`;
   if (q.type === 'main') {
     if (sel && !drag) { const d = CARDS[V.hand.find(c => c.uid === sel).id]; return `<p>${t.now !== undefined ? `Play <b>${esc(d.name)}</b>?` : t.hand.has(sel) ? `<b>${esc(d.name)}</b>: choose ${d.kind === 'oncrew' ? 'a crew' : 'a base'}` : `<b>${esc(d.name)}</b>: ${d.ambush && d.kind === 'now' ? 'play it when a base is about to score' : 'can\u2019t be played right now'}`}</p>${t.now !== undefined ? `<button class="main" data-do="ans" data-a="${t.now}">Play it</button>` : ''}<button class="ghost" data-do="unsel">Back</button>${narrow() ? `<p class="read">${rule(d.text)}${d.push ? ` <span class="pushword">Push ${d.push.n}</span> ${esc(d.push.text)}` : ''}</p>` : ''}`; }
     const none = !V.credits.length && !V.stunts, round = q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'round'), end = q.opts.findIndex(o => o.k === 'end');
@@ -1389,7 +1395,7 @@ function chooser() {
 }
 function table() {
   const t = targets(), me = V.players[V.me], q = myReq();
-  return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
+  return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''} ${V.duel && !V.duel.includes(P.i) ? 'out' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${V.duel && V.over == null ? (V.duel.includes(P.i) ? 'tiebreak' : 'watching') + ', ' : ''}${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
   ${playedStrip()}
   <div class="mid ${drag && drag.free ? 'dropzone' : ''}"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><h3>What happened</h3><ol class="log">${logLines()}</ol><div id="peek">${peek()}</div></aside></div>
   <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel && !drag ? 'picking' : ''}">${playsLeft(q)}${heroPower(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${drag && drag.uid === c.uid ? 'lifted' : sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
