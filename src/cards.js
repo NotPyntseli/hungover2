@@ -234,7 +234,7 @@ const CARDS = {
   coldspot: { f: 'haunts', kind: 'crew', n: 3, power: 3, name: 'Freezer Wisp', text: 'Always: +1 power for each other player with more hangover than you.',
     self: (g, c) => g.others(c.ctrl).filter(o => g.players[o].hang > g.players[c.ctrl].hang).length },
   auntie: { f: 'haunts', kind: 'crew', n: 2, power: 3, name: 'Tidy-Up Auntie', text: 'Battlecry: Choose another crew here. Remove all its power changes and destroy all stunts on it.',
-    async arrive(g, p, c) { const t = await g.pickCrew(p, 'Tidy up whom?', x => x.at === c.at && x !== c && (x.tok || x.temp || x.att.length), { kind: 'affect', src: 'crew', hint: 'tidy', opt: true }); if (t) { t.tok = t.temp = 0; for (const u of [...t.att]) g.removeStunt(g.cards[u]); g.say(`${g.nm(t)} is tidied up.`); } } },
+    async arrive(g, p, c) { const t = await g.pickCrew(p, 'Tidy up whom?', x => x.at === c.at && x !== c && (x.tok || x.temp || x.att.length), { kind: 'affect', src: 'crew', hint: 'tidy', opt: true }); if (t) { t.tok = t.temp = 0; t.mods = []; for (const u of [...t.att]) g.removeStunt(g.cards[u]); g.say(`${g.nm(t)} is tidied up.`); } } },
   sheet: { f: 'haunts', kind: 'crew', n: 3, power: 2, name: 'Bedsheet Beginner', text: 'Deathrattle: You may discard a card to return this to your hand.',
     async farewell(g, c, b, by, ctrl) { if (g.players[c.owner].discard.includes(c.uid) && ctrl === c.owner && await g.discardChoice(ctrl, 1, 'Discard a card to get Bedsheet Beginner back?', true)) g.to(c.uid, 'hand'); } },
   possess: { f: 'haunts', kind: 'oncrew', n: 2, name: 'Borrowed Body', text: 'Stays on another player\u2019s crew of power 3 or less. You control it. Destroy this at the start of your turn.',
@@ -321,3 +321,11 @@ const BASES = {
   laundry: { f: 'janitors', name: 'All-Night Laundromat', limit: 20, pts: [4, 2, 1], text: 'After this base scores, the winner may shuffle their discard pile into their deck.', async after(g, b, r, win) { for (const p of win) { const P = g.players[p]; if (P.discard.length && await g.yes(p, 'Wash your discard pile back into your deck?')) { P.deck = g.shuffle([...P.deck, ...P.discard]); P.discard = []; } } } },
   salmon: { f: 'bargain', name: 'Pier 21', limit: 22, pts: [4, 3, 1], text: 'After a crew moves here, it gets +1 power for good.', moved(g, b, c) { g.token(c, 1); } },
 };
+
+// While a card or base does something, the game remembers which one it is, so a crew can say what changed its power.
+const ASKS = new Set(['can', 'canUse', 'where', 'ok', 'ambush', 'self', 'aura', 'guard', 'pin', 'noCrew', 'bonus']); // these only answer questions
+for (const [id, d] of [...Object.entries(CARDS), ...Object.entries(BASES)]) {
+  const mark = f => function (g, ...a) { const was = g.cause, me = a.find(x => x && x.uid && x.id === id); g.cause = { id, uid: me && me.uid }; let r; try { r = f.call(this, g, ...a); } catch (e) { g.cause = was; throw e; } if (r && r.then) return r.finally(() => { g.cause = was; }); g.cause = was; return r; };
+  for (const k in d) if (typeof d[k] === 'function' && !ASKS.has(k)) d[k] = mark(d[k]);
+  if (d.push) d.push.go = mark(d.push.go);
+}

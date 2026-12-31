@@ -63,7 +63,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <p>You run two gangs at a late-night market. Send your crew to the bases, fill them up and take the points. <b>First to ${WIN} points wins.</b></p>
 <div class="rules"><section><h3>Setting up</h3><p>Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
 <section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Drag a card to where it should go, or click the card and then the place. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
-<section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
+<section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. The number is green when it is above the printed power and red when it is below, and the crew lists what changed it. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p><b>Hero Power:</b> once on each of your turns, whatever your factions, press the round <b>${HERO}</b> button to draw 1 card. It costs ${HERO} hangover and one play: you choose to give up a crew or a stunt you could still have played this turn. You can\u2019t use it with no plays left, or if it would take you past ${HANG_MAX} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
@@ -116,10 +116,21 @@ function targets() { // what can be clicked on the table right now
   if (q.type === 'crew') q.opts.forEach((o, i) => { t.crew[o.uid] = i; }); if (q.type === 'base') q.opts.forEach((o, i) => { t.base[o.uid] = i; });
   return t;
 }
+// Why a crew's power is not the printed number
+const whoDid = w => w.own ? 'Own ability' : w.id === 'hangover' ? 'Hangover' : w.id && cardDef(w.id) ? cardDef(w.id).name : 'Another effect';
+const signed = n => (n > 0 ? '+' : '\u2212') + Math.abs(n);
+const whyBits = c => (c.why || []).filter(w => w.n && !(w.k === 'on' && !w.own && c.att.some(a => a.id === w.id))).sort((a, b) => Math.abs(b.n) - Math.abs(a.n));
+function whyTags(c) {
+  const l = whyBits(c), top = l.length > 3 ? l.slice(0, 2) : l; return top.map(w => `<i class="wy ${w.n > 0 ? 'up' : 'down'}"><b>${signed(w.n)}</b> ${esc(whoDid(w))}</i>`).join('') + (l.length > top.length ? `<i class="wy">and ${l.length - top.length} more</i>` : '');
+}
+function whyBox(c) {
+  const l = c && c.why || []; if (!l.length) return ''; const pr = CARDS[c.id].power, sum = l.reduce((s, w) => s + w.n, pr);
+  return `<div class="whybox"><p><b>${pr}</b><span>Printed power</span></p>${l.map(w => `<p class="${w.n > 0 ? 'up' : 'down'}"><b>${signed(w.n)}</b><span>${esc(whoDid(w))}<small>${{ good: 'for good', turn: 'this turn', on: 'for now' }[w.k]}</small></span></p>`).join('')}<p class="sum"><b>${c.pow}</b><span>Power now${sum < 0 ? '<small>never below 0</small>' : ''}</span></p></div>`;
+}
 function mini(c, t) {
   const d = CARDS[c.id], i = t.crew[c.uid], u = t.use[c.uid], on = i !== undefined, pk = on && myReq().type === 'crew' && picked.includes(i);
   const king = c.id === 'rexina' && c.ctrl === V.me;
-  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${c.att.map(a => `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${esc(CARDS[a.id].name)}</i>`).join('')}</button>`;
+  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
 }
 function baseCol(b, t) {
   const d = BASES[b.id], i = t.base[b.uid], pct = Math.min(100, b.total / b.limit * 100);
@@ -205,7 +216,7 @@ const NAMES = new Map([...Object.entries(CARDS), ...Object.entries(BASES)].map((
 const NAME_RE = new RegExp('(^|[^\\p{L}\\d])(' + [...NAMES.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\d])', 'gu');
 const linked = t => esc(t).replace(NAME_RE, (_, x, n) => `${x}<button class="cn" data-do="seen" data-id="${NAMES.get(n)}">${n}</button>`);
 const logLines = () => V.log.slice(-60).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${linked(l.text)}</li>`).join('');
-const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : ''; };
+const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) + whyBox(focusCard) : ''; };
 function results() {
   const o = [...V.players].sort((a, b) => (b.i === V.over) - (a.i === V.over) || b.score - a.score);
   modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div><div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
@@ -256,8 +267,8 @@ const DO = {
     const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
     if (c.id === 'rexina' && c.ctrl === V.me) link.send({ t: 'roar', uid: u });
     const use = t.use[u];
-    if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
-    focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
+    if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}${whyBox(c)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
+    focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + whyBox(c) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
   },
   taunts: () => { tauntOpen = !tauntOpen; draw(); if (tauntOpen) { const b = $('.taunts button'); if (b) b.focus({ preventScroll: true }); } },
   taunt: d => { tauntOpen = false; draw(); if (Date.now() - tauntAt < 3100) return; tauntAt = Date.now(); link.send({ t: 'taunt', k: d.k }); const b = () => $('.say[data-do=taunts]'); if (b()) b().classList.add('wait'); setTimeout(() => { if (b()) b().classList.remove('wait'); }, 3100); },

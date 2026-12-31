@@ -41,14 +41,16 @@ small{font-size:15px;color:var(--soft)}
 #says{position:fixed;inset:0;pointer-events:none;z-index:28}.bubble{position:absolute;max-width:min(330px,calc(100vw - 16px));background:var(--paper);color:var(--dk);border:4px solid var(--p);border-radius:16px;padding:8px 16px;font-size:22px;font-weight:700;line-height:1.15;animation:pop .2s;box-shadow:0 8px 24px #000a}.bubble::before{content:'';position:absolute;left:var(--tail,20px);top:-15px;border:8px solid transparent;border-top:0;border-bottom:12px solid var(--p)}
 .pl.out{opacity:.5}.pl strong{font-size:30px;color:var(--p);min-width:1.1ch;text-align:center}.pl small{display:block;font-size:14px}.pl>span:not(.mug){position:relative;padding-right:46px}.fi{position:absolute;right:0;bottom:0;display:flex}.fi svg{width:21px;height:21px}
 .mug{position:relative;width:36px;height:36px;display:inline-block;flex:none}.mug svg{width:100%;height:100%}.mug b{position:absolute;left:5px;width:22px;top:9px;text-align:center;font-size:18px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
-.mid{display:grid;grid-template-columns:minmax(0,1fr) 310px}.bases{display:grid;grid-template-columns:repeat(var(--n),minmax(190px,1fr));gap:10px;padding:10px 12px;overflow:auto hidden}
+.mid{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) 310px}.bases{display:grid;grid-template-columns:repeat(var(--n),minmax(190px,1fr));gap:10px;padding:10px 12px;overflow:auto hidden}
 .base{overflow:hidden auto;border-radius:14px;background:#24154680;border:3px solid transparent;display:flex;flex-direction:column;gap:6px;padding:5px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.base>*{flex:none}.base.full{border-color:var(--sun)}.base.target{border-color:#7dffb0;background:#1f4a3f;cursor:pointer}.base.scoring{border-color:var(--hot)}
 .gauge{position:relative;height:32px;background:#120926;border-radius:9px;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 9px}.gauge>i{position:absolute;inset:0 auto 0 0;background:#8a3f74}.full .gauge>i{background:#c4511f}.gauge>b,.gauge>.coins{position:relative}
 .bst{display:flex;flex-wrap:wrap;gap:4px}.tag{font-style:normal;background:var(--paper);color:var(--dk);border-left:6px solid var(--p);border-radius:4px;padding:2px 7px;font-size:15px;font-weight:700;line-height:1.15}
 .prow{border-left:4px solid var(--p);padding-left:6px;margin-bottom:6px}.prow h4{display:flex;gap:8px;align-items:baseline;margin:0;font-size:17px;color:var(--p)}.prow h4 span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow em{font-style:normal;font-size:14px;color:var(--ink)}.prow h4 b{font-size:22px;line-height:1}.crew{display:flex;flex-wrap:wrap;gap:5px}
 .mini{position:relative;width:84px;border-radius:9px;background:var(--c);border:3px solid var(--c);overflow:hidden;display:flex;flex-direction:column}.mini>svg{display:block;width:100%;aspect-ratio:6/5}.mini>span{color:#fff;font-size:14px;line-height:1.02;padding:3px 3px 2px;min-height:31px;font-weight:700}.mini .egg{width:36px;height:33px;font-size:7.6px;right:-2px;top:-3px}.mini .tag{border-radius:0;font-size:13px;padding:1px 4px;line-height:1.05;width:100%}
+.wy{font-style:normal;display:block;background:#140a2b;color:#fff;font-size:13px;line-height:1.05;padding:2px 4px;border-top:1px solid #ffffff30}.wy b{font-size:15px}.wy.up b{color:#6dffa8}.wy.down b{color:#ff8f86}.tag .up{color:#0a6b35}.tag .down{color:#b3121d}
+.whybox{background:#140a2b;border:2px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:3px;font-size:18px;line-height:1.15;width:calc(var(--w,250px)*1.0);margin-top:8px}.whybox p{display:grid;grid-template-columns:34px 1fr;align-items:baseline}.whybox b{font-size:21px}.whybox small{margin-left:6px;font-size:15px}.whybox .up b{color:#6dffa8}.whybox .down b{color:#ff8f86}.whybox .sum{border-top:2px solid var(--line);padding-top:4px;color:var(--sun)}
 .mini.target{outline:3px solid #7dffb0;outline-offset:1px}.mini.picked{outline:4px solid #fff}.usable{box-shadow:0 0 0 3px var(--sun)}
-aside{position:relative;display:flex;flex-direction:column;gap:8px;padding:10px 12px 10px 0;overflow:hidden}#peek{--w:min(296px,30vh);position:absolute;inset:0 12px auto 0;pointer-events:none;z-index:2;display:grid;justify-items:end}#peek:empty{display:none}#peek>*{box-shadow:0 0 0 6px var(--bg),0 10px 30px #000}#tip{--w:min(320px,42vh);position:fixed;z-index:26;pointer-events:none;filter:drop-shadow(0 8px 20px #000)}#tip:empty{display:none}aside h3{color:var(--soft)}.cn{display:inline;font-weight:700;color:var(--sun);text-decoration:underline dotted;text-underline-offset:3px;cursor:help}.cn:hover{color:#fff}.log{list-style:none;margin:0;padding:8px 10px;background:#140a2b;border-radius:10px;overflow:auto;flex:1;min-height:60px;font-size:19px;line-height:1.3}.log li{padding:2px 0}.log .turn{color:var(--sun);font-weight:700;border-top:1px solid var(--line);margin-top:4px}
+aside{position:relative;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 12px 10px 0}#peek{--w:min(296px,30vh);position:absolute;inset:0 12px auto 0;pointer-events:none;z-index:2;display:grid;justify-items:end}#peek:empty{display:none}#peek>*{box-shadow:0 0 0 6px var(--bg),0 10px 30px #000}#tip{--w:min(320px,42vh);position:fixed;z-index:26;pointer-events:none;filter:drop-shadow(0 8px 20px #000)}#tip:empty{display:none}aside h3{color:var(--soft)}.cn{display:inline;font-weight:700;color:var(--sun);text-decoration:underline dotted;text-underline-offset:3px;cursor:help}.cn:hover{color:#fff}.log{list-style:none;margin:0;padding:8px 10px;background:#140a2b;border-radius:10px;overflow:auto;flex:1;min-height:60px;font-size:19px;line-height:1.3}.log li{padding:2px 0}.log .turn{color:var(--sun);font-weight:700;border-top:1px solid var(--line);margin-top:4px}
 footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-color:var(--sun)}.prompt{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:7px 14px 0;min-height:52px}.prompt p{font-size:20px;flex:1 1 200px}.prompt .read{flex:1 1 100%;font-size:17px;color:var(--soft);order:5}
 .hand{--w:min(158px,20vh);display:flex;gap:8px;overflow-x:auto;padding:18px 14px 10px;justify-content:safe center}.hc{transition:transform .12s;flex:none;border-radius:8px}.hc:hover{transform:translateY(-8px)}.hc.sel{transform:translateY(-14px)}.hc.sel .card{box-shadow:0 0 0 4px #7dffb0}.hc.sel .stuntcard{background:#7dffb0}.hc.dim .card{filter:brightness(.55)}
 .strip{display:flex;gap:10px;align-items:center;padding:6px 14px;background:#1f1240;border-bottom:2px solid var(--line)}.strip>.ghost{flex:none;padding:4px 12px}.striprow{display:flex;gap:10px;overflow-x:auto;flex:1;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.pg{flex:none;display:flex;gap:5px;align-items:center;border-left:5px solid var(--p);padding-left:7px}.pg>b{color:var(--p);max-width:92px;line-height:1;overflow-wrap:anywhere}.pg>b small{display:block;color:var(--ink);font-size:14px}.pc{display:flex;align-items:center;gap:6px;height:54px;border-radius:8px;background:var(--c);border:2px solid var(--c);overflow:hidden;padding-right:7px}.pc svg{height:50px;width:56px;flex:none;border-radius:5px}.pc span{color:#fff;font-size:17px;line-height:1;font-weight:700;max-width:100px;text-shadow:0 1px 2px #000a}
@@ -139,7 +141,7 @@ class Game {
     if (!this.baseDeck.length) { this.baseDeck = this.shuffle(this.baseDiscard); this.baseDiscard = []; }
     return { uid: 'b' + this.uid++, id: this.baseDeck.pop(), crew: [], stunts: [] };
   }
-  reset(c) { c.tok = 0; c.temp = 0; c.att = []; c.at = null; c.on = null; c.used = -1; c.steam = 0; c.ctrl = c.owner; }
+  reset(c) { c.tok = 0; c.temp = 0; c.mods = []; c.att = []; c.at = null; c.on = null; c.used = -1; c.steam = 0; c.ctrl = c.owner; }
   def(c) { return CARDS[c.id]; }
   bdef(b) { return BASES[b.id]; }
   nm(c) { return this.def(c).name; }
@@ -264,8 +266,16 @@ class Game {
   discard(p, uids) { for (const u of uids) { this.to(u, 'discard'); this.say(`${this.pn(p)} discards ${this.nm(this.cards[u])}.`); } }
   discardRandom(p, n = 1) { const h = this.players[p].hand; const out = []; for (; n > 0 && h.length; n--) { const u = h[Math.floor(this.rand() * h.length)]; out.push(u); this.discard(p, [u]); } return out; }
   async discardChoice(p, n, title, opt) { const u = await this.pickCards(p, title || `Discard ${n}`, [...this.players[p].hand], { min: opt ? 0 : n, max: n, hint: 'cost' }); this.discard(p, u); return u.length; }
-  temp(c, n) { c.temp += n; this.say(`${this.nm(c)} gets ${n > 0 ? '+' : '\u2212'}${Math.abs(n)} power this turn.`); }
-  token(c, n) { c.tok += n; this.say(`${this.nm(c)} gets ${n > 0 ? '+' : '\u2212'}${Math.abs(n)} power for good.`); }
+  // remember what changed a crew's power: k is 'good' or 'turn'
+  noted(c, n, k, src = this.cause) { const id = src ? src.id : null, own = !!src && src.uid === c.uid, m = c.mods.find(x => x.id === id && x.own === own && x.k === k); if (m) m.n += n; else c.mods.push({ n, id, own, k }); }
+  // every reason the power differs from the printed number; the amounts add up to the difference (before the floor of 0)
+  why(c) {
+    const out = [], add = (n, id, own, k) => { if (!n) return; const m = out.find(x => x.id === id && x.own === own && x.k === k); if (m) m.n += n; else out.push({ n, id, own, k }); }, b = this.base(c.at), d = this.def(c); if (!b) return out;
+    if (d.self) add(d.self(this, c, b), c.id, true, 'on'); for (const e of this.ents(b)) { const a = this.def(e).aura; if (a) add(a(this, e, c, b), e.id, false, 'on'); }
+    const ba = this.bdef(b).aura; if (ba) add(ba(this, b, c), b.id, false, 'on'); for (const m of c.mods) add(m.n, m.id, m.own, m.k); return out;
+  }
+  temp(c, n) { this.noted(c, n, 'turn'); c.temp += n; this.say(`${this.nm(c)} gets ${n > 0 ? '+' : '\u2212'}${Math.abs(n)} power this turn.`); }
+  token(c, n, src) { this.noted(c, n, 'good', src); c.tok += n; this.say(`${this.nm(c)} gets ${n > 0 ? '+' : '\u2212'}${Math.abs(n)} power for good.`); }
   extraCrew(p, max = 99, baseUid = null) { this.players[p].credits.push({ max, base: baseUid }); }
   extraStunt(p, n = 1) { this.players[p].stunts += n; }
   removeStunt(s) { // out of play into its owner's discard pile
@@ -317,7 +327,7 @@ class Game {
     const c = this.cards[uid]; this.pull(uid); this.reset(c); c.ctrl = p; c.at = b.uid; b.crew.push(uid);
     const P = this.players[p]; P.crewPlayed = (P.crewPlayed || 0) + 1;
     this.played(p, c, 'at ' + this.bdef(b).name); this.say(`${this.pn(p)} plays ${this.nm(c)} at ${this.bdef(b).name}.`); await this.beat('play', { uid, id: c.id });
-    if (P.woozy && p === this.cur) { P.woozy = false; this.token(c, -2); }
+    if (P.woozy && p === this.cur) { P.woozy = false; this.token(c, -2, { id: 'hangover' }); }
     const d = this.def(c); if (d.arrive) await d.arrive(this, p, c, b);
     if (c.at === b.uid) await this.push(p, c, b);
     for (const e of this.ents(b)) { const f = this.def(e).crewPlayed; if (f && c.at === b.uid && (e.at || e.on)) await f(this, e, c, b, p); }
@@ -411,7 +421,7 @@ class Game {
     for (const b of this.bases) { const f = this.bdef(b).endTurn; if (f) await f(this, b, p); }
     this.draw(p, P.dry ? 1 : 2);
     if (P.hand.length > HAND_MAX) await this.discardChoice(p, P.hand.length - HAND_MAX, `Discard down to ${HAND_MAX} cards`);
-    for (const c of Object.values(this.cards)) c.temp = 0;
+    for (const c of Object.values(this.cards)) { c.temp = 0; c.mods = c.mods.filter(m => m.k !== 'turn'); }
   }
   rank(b) {
     let l = this.players.map(P => ({ p: P.i, v: this.strength(P.i, b), h: P.hang })).filter(x => this.playing(x.p) && (x.v > 0 || this.mine(x.p, b).length));
@@ -461,7 +471,7 @@ class Game {
       hand: p == null ? [] : this.players[p].hand.map(u => ({ uid: u, id: this.cards[u].id })),
       players: this.players.map(P => ({ i: P.i, name: P.name, factions: P.factions, credits: P.credits, stunts: P.stunts, score: P.score, hang: P.hang, hand: P.hand.length, deck: P.deck.length, discard: P.discard.map(u => this.cards[u].id) })),
       bases: this.bases.map(b => ({ uid: b.uid, id: b.id, total: this.total(b), limit: this.limit(b), str: this.players.map(P => this.strength(P.i, b)), mixed: this.players.map(P => this.mixed(P.i, b)),
-        crew: this.crewAt(b).map(c => ({ ...ent(c), pow: this.power(c), att: c.att.map(u => ent(this.cards[u])) })), stunts: b.stunts.map(u => ent(this.cards[u])) })),
+        crew: this.crewAt(b).map(c => ({ ...ent(c), pow: this.power(c), why: this.why(c), att: c.att.map(u => ent(this.cards[u])) })), stunts: b.stunts.map(u => ent(this.cards[u])) })),
       asking: this.asking ? this.asking.p : null, req: this.asking && this.asking.p === p ? this.asking : null
     };
   }
@@ -704,7 +714,7 @@ const CARDS = {
   coldspot: { f: 'haunts', kind: 'crew', n: 3, power: 3, name: 'Freezer Wisp', text: 'Always: +1 power for each other player with more hangover than you.',
     self: (g, c) => g.others(c.ctrl).filter(o => g.players[o].hang > g.players[c.ctrl].hang).length },
   auntie: { f: 'haunts', kind: 'crew', n: 2, power: 3, name: 'Tidy-Up Auntie', text: 'Battlecry: Choose another crew here. Remove all its power changes and destroy all stunts on it.',
-    async arrive(g, p, c) { const t = await g.pickCrew(p, 'Tidy up whom?', x => x.at === c.at && x !== c && (x.tok || x.temp || x.att.length), { kind: 'affect', src: 'crew', hint: 'tidy', opt: true }); if (t) { t.tok = t.temp = 0; for (const u of [...t.att]) g.removeStunt(g.cards[u]); g.say(`${g.nm(t)} is tidied up.`); } } },
+    async arrive(g, p, c) { const t = await g.pickCrew(p, 'Tidy up whom?', x => x.at === c.at && x !== c && (x.tok || x.temp || x.att.length), { kind: 'affect', src: 'crew', hint: 'tidy', opt: true }); if (t) { t.tok = t.temp = 0; t.mods = []; for (const u of [...t.att]) g.removeStunt(g.cards[u]); g.say(`${g.nm(t)} is tidied up.`); } } },
   sheet: { f: 'haunts', kind: 'crew', n: 3, power: 2, name: 'Bedsheet Beginner', text: 'Deathrattle: You may discard a card to return this to your hand.',
     async farewell(g, c, b, by, ctrl) { if (g.players[c.owner].discard.includes(c.uid) && ctrl === c.owner && await g.discardChoice(ctrl, 1, 'Discard a card to get Bedsheet Beginner back?', true)) g.to(c.uid, 'hand'); } },
   possess: { f: 'haunts', kind: 'oncrew', n: 2, name: 'Borrowed Body', text: 'Stays on another player\u2019s crew of power 3 or less. You control it. Destroy this at the start of your turn.',
@@ -791,6 +801,14 @@ const BASES = {
   laundry: { f: 'janitors', name: 'All-Night Laundromat', limit: 20, pts: [4, 2, 1], text: 'After this base scores, the winner may shuffle their discard pile into their deck.', async after(g, b, r, win) { for (const p of win) { const P = g.players[p]; if (P.discard.length && await g.yes(p, 'Wash your discard pile back into your deck?')) { P.deck = g.shuffle([...P.deck, ...P.discard]); P.discard = []; } } } },
   salmon: { f: 'bargain', name: 'Pier 21', limit: 22, pts: [4, 3, 1], text: 'After a crew moves here, it gets +1 power for good.', moved(g, b, c) { g.token(c, 1); } },
 };
+
+// While a card or base does something, the game remembers which one it is, so a crew can say what changed its power.
+const ASKS = new Set(['can', 'canUse', 'where', 'ok', 'ambush', 'self', 'aura', 'guard', 'pin', 'noCrew', 'bonus']); // these only answer questions
+for (const [id, d] of [...Object.entries(CARDS), ...Object.entries(BASES)]) {
+  const mark = f => function (g, ...a) { const was = g.cause, me = a.find(x => x && x.uid && x.id === id); g.cause = { id, uid: me && me.uid }; let r; try { r = f.call(this, g, ...a); } catch (e) { g.cause = was; throw e; } if (r && r.then) return r.finally(() => { g.cause = was; }); g.cause = was; return r; };
+  for (const k in d) if (typeof d[k] === 'function' && !ASKS.has(k)) d[k] = mark(d[k]);
+  if (d.push) d.push.go = mark(d.push.go);
+}
 
 // ===== bot.js
 // Practice opponents and stand-ins. A bot only looks at public information plus its own hand.
@@ -1342,7 +1360,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <p>You run two gangs at a late-night market. Send your crew to the bases, fill them up and take the points. <b>First to ${WIN} points wins.</b></p>
 <div class="rules"><section><h3>Setting up</h3><p>Everyone picks a faction in turn, then picks a second one in reverse order. Your two sets of 20 cards become one deck. You start with five cards. If you have no crew among them, you may swap the hand once. There is always one more base on the table than there are players.</p></section>
 <section><h3>Your turn</h3><p>Play up to <b>one crew</b> and <b>one stunt</b>, in either order. Drag a card to where it should go, or click the card and then the place. Then end your turn: full bases score, and you draw two cards. You can hold ten.</p></section>
-<section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
+<section><h3>Crew and stunts</h3><p>Crew sit at a base and add the power in their fried egg. The number is green when it is above the printed power and red when it is below, and the crew lists what changed it. Stunts are one-off tricks, or stay on a base or a crew until something removes them.</p></section>
 <section><h3>Filling a base</h3><p>When everyone\u2019s power at a base adds up to its \u201cFull at\u201d number, it scores when that turn ends. Most power takes the biggest coin, then second, then third. Everyone there is cleared out and a new base opens.</p></section>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p><b>Hero Power:</b> once on each of your turns, whatever your factions, press the round <b>${HERO}</b> button to draw 1 card. It costs ${HERO} hangover and one play: you choose to give up a crew or a stunt you could still have played this turn. You can\u2019t use it with no plays left, or if it would take you past ${HANG_MAX} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
@@ -1395,10 +1413,21 @@ function targets() { // what can be clicked on the table right now
   if (q.type === 'crew') q.opts.forEach((o, i) => { t.crew[o.uid] = i; }); if (q.type === 'base') q.opts.forEach((o, i) => { t.base[o.uid] = i; });
   return t;
 }
+// Why a crew's power is not the printed number
+const whoDid = w => w.own ? 'Own ability' : w.id === 'hangover' ? 'Hangover' : w.id && cardDef(w.id) ? cardDef(w.id).name : 'Another effect';
+const signed = n => (n > 0 ? '+' : '\u2212') + Math.abs(n);
+const whyBits = c => (c.why || []).filter(w => w.n && !(w.k === 'on' && !w.own && c.att.some(a => a.id === w.id))).sort((a, b) => Math.abs(b.n) - Math.abs(a.n));
+function whyTags(c) {
+  const l = whyBits(c), top = l.length > 3 ? l.slice(0, 2) : l; return top.map(w => `<i class="wy ${w.n > 0 ? 'up' : 'down'}"><b>${signed(w.n)}</b> ${esc(whoDid(w))}</i>`).join('') + (l.length > top.length ? `<i class="wy">and ${l.length - top.length} more</i>` : '');
+}
+function whyBox(c) {
+  const l = c && c.why || []; if (!l.length) return ''; const pr = CARDS[c.id].power, sum = l.reduce((s, w) => s + w.n, pr);
+  return `<div class="whybox"><p><b>${pr}</b><span>Printed power</span></p>${l.map(w => `<p class="${w.n > 0 ? 'up' : 'down'}"><b>${signed(w.n)}</b><span>${esc(whoDid(w))}<small>${{ good: 'for good', turn: 'this turn', on: 'for now' }[w.k]}</small></span></p>`).join('')}<p class="sum"><b>${c.pow}</b><span>Power now${sum < 0 ? '<small>never below 0</small>' : ''}</span></p></div>`;
+}
 function mini(c, t) {
   const d = CARDS[c.id], i = t.crew[c.uid], u = t.use[c.uid], on = i !== undefined, pk = on && myReq().type === 'crew' && picked.includes(i);
   const king = c.id === 'rexina' && c.ctrl === V.me;
-  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${c.att.map(a => `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${esc(CARDS[a.id].name)}</i>`).join('')}</button>`;
+  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
 }
 function baseCol(b, t) {
   const d = BASES[b.id], i = t.base[b.uid], pct = Math.min(100, b.total / b.limit * 100);
@@ -1484,7 +1513,7 @@ const NAMES = new Map([...Object.entries(CARDS), ...Object.entries(BASES)].map((
 const NAME_RE = new RegExp('(^|[^\\p{L}\\d])(' + [...NAMES.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\d])', 'gu');
 const linked = t => esc(t).replace(NAME_RE, (_, x, n) => `${x}<button class="cn" data-do="seen" data-id="${NAMES.get(n)}">${n}</button>`);
 const logLines = () => V.log.slice(-60).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${linked(l.text)}</li>`).join('');
-const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : ''; };
+const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) + whyBox(focusCard) : ''; };
 function results() {
   const o = [...V.players].sort((a, b) => (b.i === V.over) - (a.i === V.over) || b.score - a.score);
   modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div><div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
@@ -1535,8 +1564,8 @@ const DO = {
     const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
     if (c.id === 'rexina' && c.ctrl === V.me) link.send({ t: 'roar', uid: u });
     const use = t.use[u];
-    if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
-    focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
+    if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}${whyBox(c)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
+    focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + whyBox(c) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
   },
   taunts: () => { tauntOpen = !tauntOpen; draw(); if (tauntOpen) { const b = $('.taunts button'); if (b) b.focus({ preventScroll: true }); } },
   taunt: d => { tauntOpen = false; draw(); if (Date.now() - tauntAt < 3100) return; tauntAt = Date.now(); link.send({ t: 'taunt', k: d.k }); const b = () => $('.say[data-do=taunts]'); if (b()) b().classList.add('wait'); setTimeout(() => { if (b()) b().classList.remove('wait'); }, 3100); },
