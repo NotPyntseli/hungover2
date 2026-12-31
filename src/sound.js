@@ -8,6 +8,9 @@ const Sound = (() => {
     turn() { tone(660, 0, .3, 'sine', .14); tone(990, .12, .45, 'sine', .12); }, destroy() { tone(240, 0, .28, 'sawtooth', .07, 50); },
     push() { [0, .11, .22, .33].forEach((t, i) => tone(260 + i * 45, t, .1, 'sine', .16, 180 + i * 45)); },
     full() { [0, .14, .28].forEach(t => tone(520, t, .12, 'square', .05)); }, score() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)); },
+    babble(text, note = 260, rate = 1) { // a cartoon voice: one buzz for each vowel, up at the end for a question
+      const v = text.toLowerCase().match(/[aeiouy]+/g) || ['a'], step = .13 / rate, up = text.endsWith('?'); v.forEach((c, i) => { const f = note * ({ a: 1.12, e: 1.25, i: 1.4, o: .95, u: .88, y: 1.3 }[c[0]]) * (up && i > v.length - 3 ? 1.3 : 1); tone(f, i * step, step * .92, 'sawtooth', .05, f * .86); tone(f * 2, i * step, step * .8, 'triangle', .07, f * 1.7); });
+    },
     over() { [523, 523, 659, 784, 659, 1047].forEach((f, i) => tone(f, i * .15, .5, 'triangle', .14)); },
     roar() {
       const a = ctx(); if (!a) return; const t = a.currentTime, D = 1.9, out = a.createGain(), shape = a.createWaveShaper(), k = new Float32Array(256);
@@ -21,5 +24,5 @@ const Sound = (() => {
       const low = a.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 2600; growl.connect(shape).connect(mouth).connect(low).connect(out).connect(a.destination);
     },
   };
-  return { log: [], play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
+  return { log: [], play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, babble(...a) { if (!muted) try { FX.babble(...a); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
 })();

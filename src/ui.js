@@ -3,7 +3,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const PC = ['#ff7a66', '#ffd24a', '#55d6c2', '#c3a6ff'];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const CAN_ONLINE = !window.claude && typeof Peer !== 'undefined';
-let link = null, lob = null, V = null, seats = [], ask = 0, sent = -1, sel = null, picked = [], notice = '', linkState = '', hidden = false, focusCard = null, lastTurn = null, drag = null, dropAim = null;
+let link = null, lob = null, V = null, seats = [], ask = 0, sent = -1, sel = null, picked = [], notice = '', linkState = '', hidden = false, focusCard = null, lastTurn = null, drag = null, dropAim = null, tauntOpen = false, tauntAt = 0, mutes = new Set();
 
 // ---------- cards
 const KIND = { now: 'One-off stunt', base: 'Stays on a base', oncrew: 'Stays on a crew', crew: 'Crew' };
@@ -27,14 +27,15 @@ const cardDef = id => CARDS[id] || BASES[id];
 
 // ---------- sending and receiving
 function onMsg(m) {
-  if (m.t === 'lobby') { lob = m; seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
+  if (m.t === 'lobby') { const first = !lob || lob.code !== m.code; lob = m; if (first) loadMutes(); seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
   else if (m.t === 'view') { const old = V; V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); if (drag && (!myReq() || myReq().type !== 'main')) endDrag(false); draw(); if (dropAim && V.req) { const b = dropAim, i = V.req.type === 'base' ? V.req.opts.findIndex(o => o.uid === b.base) : -1; dropAim = null; if (i >= 0 && Date.now() < b.until) answer([i]); } }
+  else if (m.t === 'taunt') heard(m);
   else if (m.t === 'no') { const w = m.why; quit(); notice = w; draw(); }
   else if (m.t === 'link') { linkState = 'Lost touch with the table. Reconnecting\u2026'; if (!lob) linkState = 'Looking for that table\u2026'; draw(); }
 }
 const answer = a => { if (!V || !V.req || sent === ask) return; sent = ask; sel = null; picked = []; link.send({ t: 'answer', n: ask, a }); V.req = null; draw(); };
 const myReq = () => V && V.req && sent !== ask ? V.req : null;
-function quit() { if (link) link.close(); link = lob = V = null; sel = null; sent = -1; linkState = ''; endDrag(false); dropAim = null; closeModal(); $('#fx').innerHTML = ''; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
+function quit() { if (link) link.close(); link = lob = V = null; sel = null; sent = -1; linkState = ''; endDrag(false); dropAim = null; tauntOpen = false; mutes = new Set(); $('#says').innerHTML = ''; closeModal(); $('#fx').innerHTML = ''; try { history.replaceState(null, '', location.pathname + location.search); } catch {} }
 
 // ---------- effects
 function effect(f) {
@@ -67,6 +68,7 @@ const RULES = `<h2>How to play Hungover</h2>
 <section class="hot"><h3>Hangover</h3><p>Some cards say <i class="pushword">Push</i>. Pushing gives you the extra effect now and adds that much hangover. Once a turn you can also call <b>one more round</b>: an extra crew or stunt for ${ROUND} hangover.</p><p><b>Hero Power:</b> once on each of your turns, whatever your factions, press the round <b>${HERO}</b> button to draw 1 card. It costs ${HERO} hangover and one play: you choose to give up a crew or a stunt you could still have played this turn. You can\u2019t use it with no plays left, or if it would take you past ${HANG_MAX} hangover.</p><p>At the start of your next turn you feel it:</p><ul><li><b>2 or more:</b> draw one card fewer this turn</li><li><b>4 or more:</b> your first crew this turn also gets \u22122 power for good</li><li><b>6 or more:</b> you also start with no stunt</li></ul><p>Then you sleep off ${SLEEP}. If players tie at a base, the clearer head ranks higher.</p></section>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
+<section><h3>Taunts</h3><p>Press <b>Taunt</b> by your name to say something to the table. Your factions each add a line of their own. The loudspeaker by another player\u2019s name mutes their taunts, for you only.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.entries(FACTIONS).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('') + `<button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
@@ -149,7 +151,7 @@ function chooser() {
 }
 function table() {
   const t = targets(), me = V.players[V.me], q = myReq();
-  return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''} ${V.duel && !V.duel.includes(P.i) ? 'out' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${V.duel && V.over == null ? (V.duel.includes(P.i) ? 'tiebreak' : 'watching') + ', ' : ''}${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
+  return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<div class="plw"><button class="pl ${V.cur === P.i ? 'cur' : ''} ${V.duel && !V.duel.includes(P.i) ? 'out' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${V.duel && V.over == null ? (V.duel.includes(P.i) ? 'tiebreak' : 'watching') + ', ' : ''}${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>${P.i === V.me ? `<button class="say ${Date.now() - tauntAt < 3100 ? 'wait' : ''}" data-do="taunts" aria-expanded="${tauntOpen}" title="Taunt the others">${BUBBLE}<span>Taunt</span></button>` : `<button class="say ${mutes.has(P.i) ? 'hush' : ''}" data-do="hush" data-i="${P.i}" aria-pressed="${mutes.has(P.i)}" aria-label="${mutes.has(P.i) ? 'Hear' : 'Mute'} ${esc(P.name)}\u2019s taunts" title="${mutes.has(P.i) ? 'Taunts muted. Click to hear them again' : 'Mute taunts from ' + esc(P.name)}">${mutes.has(P.i) ? HUSH : HORN}</button>`}</div>`).join('')}</div>${tauntOpen ? tauntMenu() : ''}<nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
   ${playedStrip()}
   <div class="mid ${drag && drag.free ? 'dropzone' : ''}"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><h3>What happened</h3><ol class="log">${logLines()}</ol><div id="peek">${peek()}</div></aside></div>
   <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel && !drag ? 'picking' : ''}">${playsLeft(q)}${heroPower(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${drag && drag.uid === c.uid ? 'lifted' : sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
@@ -172,6 +174,19 @@ function playsLeft(q) {
   const lim = cr.filter(k => k.max < 99 || k.base).map(k => { const b = k.base && V.bases.find(x => x.uid === k.base); return `1 only ${k.max < 99 ? 'with power ' + k.max + ' or less' : ''}${k.max < 99 && b ? ', ' : ''}${b ? 'at ' + esc(BASES[b.id].name) : ''}`; });
   const use = q && q.type === 'main' ? q.opts.filter(o => o.k === 'use').length : 0;
   return `<div class="lefts" role="group" aria-label="Still to play this turn" style="--p:${PC[P.i]}"><h3>${P.i === V.me ? 'You can still play' : esc(P.name) + ' can still play'}</h3><div>${tile(EGG, cr.length, 'crew', [...new Set(lim)].map(x => lim.length > 1 && lim.filter(y => y === x).length > 1 ? x.replace('1', lim.filter(y => y === x).length) : x).join('; '))}${tile(BOLT, P.stunts, P.stunts === 1 ? 'stunt' : 'stunts')}${use ? tile(HANDY, use, use === 1 ? 'ability' : 'abilities') : ''}</div></div>`;
+}
+const ico = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const BUBBLE = ico('<path d="M4 6H28V22H15L8 28V22H4Z"/><path d="M10 12H22M10 16.500H18"/>'), HORN = ico('<path d="M4 12H9L17 6V26L9 20H4Z"/><path d="M22 11Q25 16 22 21M26 8Q31 16 26 24"/>'), HUSH = ico('<path d="M4 12H9L17 6V26L9 20H4Z"/><path d="M22 12L30 20M30 12L22 20"/>');
+function tauntMenu() {
+  const f = V.players[V.me].factions; return `<div class="taunts" role="menu" aria-label="Taunts">${[...COMMON, ...f].map(k => `<button role="menuitem" data-do="taunt" data-k="${k}">${TAUNTS[k].label ? `<b>${TAUNTS[k].label}</b>` : `<b class="fx" style="--c:${FACTIONS[k].c}">${iconFor(k)}${esc(FACTIONS[k].name)}</b>`}<span>${esc(TAUNTS[k].text)}</span></button>`).join('')}</div>`;
+}
+const loadMutes = () => { const m = store.get('mutes'); mutes = new Set(m && lob && m.code === lob.code ? m.list : []); };
+const says = document.createElement('div'); says.id = 'says'; document.body.append(says);
+function heard(m) { // someone taunts: a bubble under their name, and their voice, unless I muted them
+  if (!V || !V.players[m.p] || !mayTaunt(m.k, V.players[m.p].factions) || mutes.has(m.p)) return; const at = document.querySelector(`[data-player="${m.p}"]`); if (!at) return;
+  const old = says.querySelector(`[data-p="${m.p}"]`); if (old) old.remove(); const b = document.createElement('div'), r = at.getBoundingClientRect(); b.className = 'bubble'; b.dataset.p = m.p; b.style.setProperty('--p', PC[m.p]); b.setAttribute('role', 'status'); b.textContent = TAUNTS[m.k].text; says.append(b);
+  const x = Math.max(8, Math.min(r.left + 14, innerWidth - b.offsetWidth - 8)); b.style.left = x + 'px'; b.style.top = r.bottom + 12 + 'px'; b.style.setProperty('--tail', Math.max(10, Math.min(b.offsetWidth - 30, r.left + 26 - x)) + 'px'); setTimeout(() => b.remove(), 4200);
+  speak(m.k, V.players[m.p].factions[0]);
 }
 // Hero Power: a bottle cap you can pop once a turn.
 const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
@@ -244,13 +259,16 @@ const DO = {
     if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
     focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
   },
+  taunts: () => { tauntOpen = !tauntOpen; draw(); if (tauntOpen) { const b = $('.taunts button'); if (b) b.focus({ preventScroll: true }); } },
+  taunt: d => { tauntOpen = false; draw(); if (Date.now() - tauntAt < 3100) return; tauntAt = Date.now(); link.send({ t: 'taunt', k: d.k }); const b = () => $('.say[data-do=taunts]'); if (b()) b().classList.add('wait'); setTimeout(() => { if (b()) b().classList.remove('wait'); }, 3100); },
+  hush: d => { const i = +d.i; if (mutes.has(i)) mutes.delete(i); else { mutes.add(i); const b = says.querySelector(`[data-p="${i}"]`); if (b) { b.remove(); try { speechSynthesis.cancel(); } catch {} } } store.set('mutes', { code: lob.code, list: [...mutes] }); draw(); },
   hero: heroAsk, use: d => { closeModal(); answer([+d.a]); },
   player: d => { const P = V.players[+d.i]; modal(`<h2>${esc(P.name)}</h2><p>${P.score} points, ${P.hand} cards in hand, ${P.deck} in deck. ${P.hang} hangover. ${feel(P.hang)}.</p><p>${P.factions.map(f => esc(FACTIONS[f].name)).join(' and ')}</p><h3>Discard pile (${P.discard.length})</h3><div class="gal">${[...P.discard].reverse().map(c => bigCard(c)).join('') || '<p class="hint">Empty.</p>'}</div>`, 'wide'); },
 };
 const narrow = () => matchMedia('(max-width: 1099px)').matches;
 document.addEventListener('click', ev => {
   if (dragged) return; Sound.wake(); if (ev.target.id === 'modal') return closeModal();
-  const el = ev.target.closest('[data-do]'); if (!el || el.disabled) return; const f = DO[el.dataset.do]; if (f) f(el.dataset, el);
+  if (tauntOpen && !ev.target.closest('.taunts,.say')) { tauntOpen = false; draw(); return; } const el = ev.target.closest('[data-do]'); if (!el || el.disabled) return; const f = DO[el.dataset.do]; if (f) f(el.dataset, el);
 });
 document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'joinf') return; const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { saveName(); notice = 'A table code has five letters.'; return draw(); } const n = saveName(); go(new Guest(onMsg, c, n)); });
 // Pointing at a card shows it large: over the side panel, or beside a name in the log.
@@ -266,7 +284,7 @@ function point(target) {
 }
 document.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') point(ev.target); });
 document.addEventListener('focusin', ev => { if (ev.target.matches('.cn:focus-visible')) tip(ev.target); }); document.addEventListener('focusout', ev => { if (ev.target.matches('.cn')) tip(null); });
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (drag) endDrag(false); else if ($('#modal').className) closeModal(); else if (sel) { sel = null; draw(); } } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (drag) endDrag(false); else if ($('#modal').className) closeModal(); else if (tauntOpen) { tauntOpen = false; draw(); } else if (sel) { sel = null; draw(); } } });
 
 // ---------- dragging a card from the hand. The page is redrawn while dragging, so the pointer is held by #app, which stays.
 let press = null, dragged = false;
