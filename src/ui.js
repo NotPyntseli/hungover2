@@ -43,7 +43,7 @@ function effect(f) {
   if (f.kind === 'turn') { if (f.p === V.me) { Sound.play('turn'); flash(`<div class="banner" style="--p:${PC[f.p]}">Your turn</div>`, 1100); } return; }
   if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
-  if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 1600);
+  if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
   if (f.kind === 'full') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="banner gold">${esc(BASES[b.id].name)} is full!</div>`, 1000); }
   if (f.kind === 'score') { const b = V.bases.find(x => x.uid === f.base); if (b) flash(`<div class="scorebox"><h2>${esc(BASES[b.id].name)}</h2>${f.rank.map(r => `<div class="srow" style="--p:${PC[r.p]}"><i>${['1st', '2nd', '3rd', '4th'][r.place]}</i><span>${esc(V.players[r.p].name)}</span><em>${r.v} power</em><b>+${r.n}</b></div>`).join('')}</div>`, 3000); }
   if (f.kind === 'push' && f.p != null) { const el = document.querySelector(`[data-player="${f.p}"] .mug`); if (el && !calm.matches) el.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(-16deg) scale(1.25)' }, { transform: 'rotate(12deg) scale(1.15)' }, { transform: 'none' }], 600); }
@@ -149,7 +149,7 @@ function table() {
   const t = targets(), me = V.players[V.me], q = myReq();
   return `<main class="table"><header class="bar"><b class="logo">Hungover</b><div class="players">${V.players.map(P => `<button class="pl ${V.cur === P.i ? 'cur' : ''}" data-player="${P.i}" data-do="player" data-i="${P.i}" style="--p:${PC[P.i]}"><strong>${P.score}</strong><span><b>${esc(P.name)}${P.i === V.me ? ' (you)' : ''}</b><small>${seats[P.i] && !seats[P.i].on ? 'disconnected' : `${P.hand} card${P.hand === 1 ? '' : 's'}`}${seats[P.i] && seats[P.i].bot && !seats[P.i].robot ? ', computer playing' : ''}</small><span class="fi">${P.factions.map(iconFor).join('')}</span></span>${mug(P.hang)}</button>`).join('')}</div><nav>${topBtns()}<button class="ghost logbtn" data-do="log">Log</button><button class="ghost" data-do="quitask">Leave</button></nav></header>
   ${playedStrip()}
-  <div class="mid ${drag && drag.free ? 'dropzone' : ''}"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><div id="peek">${peek()}</div><ol class="log">${logLines()}</ol></aside></div>
+  <div class="mid ${drag && drag.free ? 'dropzone' : ''}"><div class="bases" style="--n:${V.bases.length}">${V.bases.map(b => baseCol(b, t)).join('')}</div><aside><h3>What happened</h3><ol class="log">${logLines()}</ol><div id="peek">${peek()}</div></aside></div>
   <footer class="${q ? 'live' : ''}"><div class="turnrow ${sel && !drag ? 'picking' : ''}">${playsLeft(q)}${heroPower(q)}<div class="prompt" aria-live="polite">${prompt(t)}</div></div><div class="hand">${V.hand.map(c => `<button class="hc ${drag && drag.uid === c.uid ? 'lifted' : sel === c.uid ? 'sel' : ''} ${q && q.type === 'main' && !t.hand.has(c.uid) ? 'dim' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="hand" aria-label="${esc(CARDS[c.id].name)}">${bigCard(c.id)}</button>`).join('') || '<p class="hint">Your hand is empty.</p>'}</div></footer>${chooser()}</main>`;
 }
 // Every card played so far, newest first, in groups of one player's turn.
@@ -183,8 +183,12 @@ function heroAsk() {
   const o = heroOpts(myReq()); if (o.length < 2) return o.length && answer([o[0][1]]); const h = Math.min(HANG_MAX, V.players[V.me].hang + HERO);
   modal(`<h2>Hero Power</h2><p>Draw 1 card. You go to ${h} hangover. ${feel(h)}.</p><p><b>Which play do you give up this turn?</b></p><div class="row">${o.map(([x, i]) => `<button class="main" data-do="use" data-a="${i}">${x.what === 'crew' ? 'A crew' : 'A stunt'}</button>`).join('')}<button class="ghost" data-do="close">Never mind</button></div>`);
 }
-const logLines = () => V.log.slice(-40).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${esc(l.text)}</li>`).join('');
-const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : '<p class="hint">Point at a card to read it here.</p>'; };
+// Card and base names in the log can be pointed at (or tapped) to read them.
+const NAMES = new Map([...Object.entries(CARDS), ...Object.entries(BASES)].map(([id, d]) => [esc(d.name), id]));
+const NAME_RE = new RegExp('(^|[^\\p{L}\\d])(' + [...NAMES.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\d])', 'gu');
+const linked = t => esc(t).replace(NAME_RE, (_, x, n) => `${x}<button class="cn" data-do="seen" data-id="${NAMES.get(n)}">${n}</button>`);
+const logLines = () => V.log.slice(-60).reverse().map(l => `<li class="${l.text.startsWith('\u2014') ? 'turn' : ''}">${linked(l.text)}</li>`).join('');
+const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) : ''; };
 function results() {
   const o = [...V.players].sort((a, b) => (b.i === V.over) - (a.i === V.over) || b.score - a.score);
   modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div><div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
@@ -194,7 +198,7 @@ function results() {
 let shownOver = false;
 function draw() {
   const app = $('#app'), old = {}; const keep = document.activeElement, kid = keep && keep.id, val = kid && keep.value;
-  const scroll = {}; for (const s of ['.striprow', '.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
+  const scroll = {}; for (const s of ['aside .log', '.striprow', '.hand', '.bases', '.pickcards', '.draft']) { const el = $(s); if (el) scroll[s] = [el.scrollLeft, el.scrollTop]; }
   const rowsTop = [...document.querySelectorAll('.base')].map(b => [b.dataset.uid, b.scrollTop]);
   app.querySelectorAll('.mini[data-uid],.hc[data-uid]').forEach(x => { old[x.dataset.uid] = x.getBoundingClientRect(); });
   document.body.dataset.at = !lob ? 'home' : !V ? 'lobby' : !V.ready ? 'draft' : 'table';
@@ -207,6 +211,7 @@ function draw() {
     if (!a) { if (Object.keys(old).length) x.animate([{ transform: 'translateY(-24px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'ease-out' }); return; }
     const dx = a.left - b.left, dy = a.top - b.top; if (Math.abs(dx) + Math.abs(dy) > 6) x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
   });
+  if (!V || V.over != null) tip(null);
   if (V && V.over != null && !shownOver) { shownOver = true; setTimeout(() => V && V.over != null && results(), 900); } if (!V || V.over == null) shownOver = false;
 }
 
@@ -225,7 +230,7 @@ const DO = {
   ans: d => answer([+d.a]), done: () => answer([...picked]), none: () => answer([]), hide: () => { hidden = true; draw(); }, show: () => { hidden = false; draw(); }, unsel: () => { sel = null; draw(); }, results, log: () => modal(`<h2>What happened</h2><ol class="log">${logLines()}</ol>`),
   pick: d => { const q = myReq(), i = +d.a; if (!q) return; if (q.max === 1) picked = picked[0] === i ? [] : [i]; else if (picked.includes(i)) picked = picked.filter(x => x !== i); else if (picked.length < q.max) picked.push(i); draw(); },
   hand: d => { const u = +d.uid, q = myReq(); focusCard = { id: d.id }; if (!q || q.type !== 'main') { if (narrow()) modal(bigCard(d.id), 'one'); else draw(); return; } sel = sel === u ? null : u; draw(); },
-  history: history_, seen: d => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
+  history: history_, seen: (d, el) => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id) + (el.closest('.log') ? '<div class="row"><button class="main" data-do="log">Back to the log</button></div>' : ''), 'one'); else if (el.closest('.log')) tip(el); else $('#peek').innerHTML = peek(); },
   look: d => { focusCard = { id: d.id }; if (narrow()) modal(baseCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   base: d => { const t = targets(), i = t.base[d.uid]; if (i !== undefined) answer([i]); },
   crew: d => {
@@ -246,7 +251,19 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-do]'); if (!el || el.disabled) return; const f = DO[el.dataset.do]; if (f) f(el.dataset, el);
 });
 document.addEventListener('submit', ev => { ev.preventDefault(); if (ev.target.id !== 'joinf') return; const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length !== 5) { saveName(); notice = 'A table code has five letters.'; return draw(); } const n = saveName(); go(new Guest(onMsg, c, n)); });
-document.addEventListener('pointerover', ev => { if (ev.pointerType !== 'mouse' || !V || narrow()) return; const el = ev.target.closest('[data-id]'); if (!el || !el.closest('.table') || el.closest('aside')) return; const u = +el.dataset.uid, c = V.bases.flatMap(b => b.crew).find(x => x.uid === u); const id = el.dataset.id; if (focusCard && focusCard.id === id && focusCard.uid === (c && c.uid)) return; focusCard = c || { id }; const pk = $('#peek'); if (pk) pk.innerHTML = peek(); });
+// Pointing at a card shows it large: over the side panel, or beside a name in the log.
+const tipBox = document.createElement('div'); tipBox.id = 'tip'; document.body.append(tipBox);
+function tip(el) {
+  if (!el) { tipBox.innerHTML = ''; return; } tipBox.innerHTML = bigCard(el.dataset.id); const r = el.getBoundingClientRect(), a = (el.closest('.log') || el).getBoundingClientRect(), w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+  tipBox.style.left = Math.max(8, a.left - w - 12) + 'px'; tipBox.style.top = Math.max(8, Math.min(innerHeight - h - 8, r.top + r.height / 2 - h / 2)) + 'px';
+}
+function point(target) {
+  if (!V || narrow() || drag) return tip(null); const el = target.closest('[data-id]'), at = el && el.closest('.log'); tip(at ? el : null);
+  const ok = el && !at && el.closest('.table') && !el.closest('aside'), c = ok && V.bases.flatMap(b => b.crew).find(x => x.uid === +el.dataset.uid), held = sel && V.hand.find(x => x.uid === sel), next = ok ? c || { id: el.dataset.id } : held ? { id: held.id } : null;
+  if ((focusCard && focusCard.id + (focusCard.uid || '')) === (next && next.id + (next.uid || ''))) return; focusCard = next; const pk = $('#peek'); if (pk) pk.innerHTML = peek();
+}
+document.addEventListener('pointerover', ev => { if (ev.pointerType === 'mouse') point(ev.target); });
+document.addEventListener('focusin', ev => { if (ev.target.matches('.cn:focus-visible')) tip(ev.target); }); document.addEventListener('focusout', ev => { if (ev.target.matches('.cn')) tip(null); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (drag) endDrag(false); else if ($('#modal').className) closeModal(); else if (sel) { sel = null; draw(); } } });
 
 // ---------- dragging a card from the hand. The page is redrawn while dragging, so the pointer is held by #app, which stays.
