@@ -1,0 +1,19 @@
+// Achievements: totals match the finished game, a reload in the middle does not count anything twice, and the screen opens from the main menu.
+const {chromium}=require('/opt/node-tools/node_modules/playwright'),fs=require('fs'),assert=require('assert');
+(async()=>{const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'}),err=[];
+for(const [w,h,name] of [[1300,850,'desk'],[390,844,'phone']]){const c=await b.newContext({viewport:{width:w,height:h},reducedMotion:'reduce'}),p=await c.newPage();p.on('pageerror',e=>err.push(e.message));p.on('dialog',d=>d.accept());await p.route('**/*',r=>r.request().url()==='http://game.test/'?r.fulfill({contentType:'text/html',body:fs.readFileSync(__dirname+'/../dist/index.html','utf8')}):r.abort());
+const S=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('hungover-feats')||'{}'));
+await p.goto('http://game.test/');assert.match(await p.innerText('.fbtn'),/Passer-by, 0 of \d+ stars/);await p.screenshot({path:`/tmp/f-${name}-home.png`,fullPage:true});
+await p.click('[data-do=solo]');await p.evaluate(()=>{const l=__hungover.link;l.speed=.01;l.begin();l.seats[0].bot=true;l.nudge()});await p.waitForFunction(()=>__hungover.link.game.turn>=7);await p.waitForSelector('.toast');await p.screenshot({path:`/tmp/f-${name}-toast.png`});
+await p.evaluate(()=>{__hungover.link.seats[0].bot=false});await p.waitForFunction(()=>{const q=__hungover.link.pending;return q&&q.p===0});await p.waitForTimeout(300);const a=await S();
+await p.goto('http://game.test/');await p.click('[data-do=resume]');await p.waitForFunction(()=>__hungover.link.pending);await p.waitForTimeout(400);const z=await S();assert.deepEqual(z.tot,a.tot);assert.deepEqual(z.cards,a.cards);assert.deepEqual(z.done,a.done);assert.equal(z.games.length,1);
+await p.evaluate(()=>{const l=__hungover.link;l.speed=.01;l.seats[0].bot=true;l.nudge()});await p.waitForFunction(()=>__hungover.V.over!=null,null,{timeout:60000});await p.waitForSelector('#modal .final');await p.waitForTimeout(300);
+const s=await S(),t=await p.evaluate(()=>__hungover.link.game.tally[0]);for(const k in t.c)assert.equal(s.tot[k],t.c[k],k);assert.deepEqual(s.cards,t.cards);assert.deepEqual(s.bases,t.bases);assert.equal(s.tot.game,1);assert(!s.tot.friend);
+await p.evaluate(()=>document.querySelector('#toasts').style.display='none');await p.screenshot({path:`/tmp/f-${name}-end.png`});
+await p.click('#modal [data-do=quit]');const line=await p.innerText('.fbtn');await p.click('.fbtn');const n={};for(const k of await p.$$eval('.ftabs button',l=>l.map(x=>x.dataset.k))){await p.click(`.ftabs [data-k=${k}]`);n[k]=await p.locator('.feat').count();const wide=await p.evaluate(()=>{const m=document.querySelector('.sheet');return m.scrollWidth-m.clientWidth});assert(wide<=0,k+' too wide');if(['nights','gangs','tricks','odd'].includes(k))await p.screenshot({path:`/tmp/f-${name}-${k}.png`})}
+const got=await p.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('hungover-feats')).done).flat().length);assert.match(line,new RegExp(', '+got+' of'));console.log(name,line.replace(/\n/g,' '),'| rows',JSON.stringify(n));
+// a second game adds on top
+await p.click('[data-do=close]');await p.click('[data-do=solo]');await p.evaluate(()=>{const l=__hungover.link;l.speed=.01;l.begin();l.seats[0].bot=true;l.nudge()});await p.waitForFunction(()=>__hungover.V&&__hungover.V.over!=null,null,{timeout:90000});const s2=await S(),t2=await p.evaluate(()=>__hungover.link.game.tally[0]);assert.equal(s2.tot.game,2);assert.equal(s2.tot.crew,t.c.crew+t2.c.crew);
+// broken saved data must not stop the page
+await p.evaluate(()=>localStorage.setItem('hungover-feats','[1,{"done":3}'));await p.goto('http://game.test/');await p.click('.fbtn');assert.equal(await p.locator('.feat.got').count(),0)}
+console.log('page errors',err);await b.close();process.exit(err.length?1:0)})().catch(e=>{console.log(e.stack.slice(0,900));process.exit(1)});

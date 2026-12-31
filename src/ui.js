@@ -25,10 +25,12 @@ function baseCard(id) {
 }
 const cardDef = id => CARDS[id] || BASES[id];
 
+const ico = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
 // ---------- sending and receiving
 function onMsg(m) {
   if (m.t === 'lobby') { const first = !lob || lob.code !== m.code; lob = m; if (first) loadMutes(); seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
-  else if (m.t === 'view') { const old = V; V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); if (drag && (!myReq() || myReq().type !== 'main')) endDrag(false); draw(); if (dropAim && V.req) { const b = dropAim, i = V.req.type === 'base' ? V.req.opts.findIndex(o => o.uid === b.base) : -1; dropAim = null; if (i >= 0 && Date.now() < b.until) answer([i]); } }
+  else if (m.t === 'view') { const old = V; V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); V.g = m.g; tallied(m.g); if (drag && (!myReq() || myReq().type !== 'main')) endDrag(false); draw(); if (dropAim && V.req) { const b = dropAim, i = V.req.type === 'base' ? V.req.opts.findIndex(o => o.uid === b.base) : -1; dropAim = null; if (i >= 0 && Date.now() < b.until) answer([i]); } }
   else if (m.t === 'taunt') heard(m);
   else if (m.t === 'no') { const w = m.why; quit(); notice = w; draw(); }
   else if (m.t === 'link') { linkState = 'Lost touch with the table. Reconnecting\u2026'; if (!lob) linkState = 'Looking for that table\u2026'; draw(); }
@@ -76,11 +78,48 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
 <section><h3>Taunts</h3><p>Press <b>Taunt</b> by your name to say something to the table. Your factions each add a line of their own. The loudspeaker by another player\u2019s name mutes their taunts, for you only.</p></section>
+<section><h3>Achievements</h3><p>You collect stars for what you do in your games. See them all from the start screen.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.keys(SETS).map(s => `<h3>${esc(SETS[s].name)}<small>${SETS[s].note}</small></h3>` + Object.entries(FACTIONS).filter(x => setOf(x[1]) === s).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('')).join('') + `<h3></h3><button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
   const body = f === 'bases' ? Object.keys(SETS).map(s => `<h3 class="setname">${esc(SETS[s].name)}</h3>` + Object.keys(BASES).filter(b => setOf(FACTIONS[BASES[b].f]) === s).map(baseCard).join('')).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
   modal(`<h2>${f === 'bases' ? `All ${Object.keys(BASES).length} bases` : esc(FACTIONS[f].name)}</h2>${f === 'bases' ? '' : `<p>${esc(FACTIONS[f].blurb)}</p>`}<nav class="tabs">${tabs}</nav><div class="gal ${f === 'bases' ? 'gb' : ''}">${body}</div>`, 'wide');
+}
+
+// ---------- achievements
+const GLYPH = (() => { const m = {
+  stool: '<path d="M8 9H24M10 9L7 27M22 9L25 27M9 19H23"/>', crown: '<path d="M5 24V9L11 15L16 7L21 15L27 9V24Z"/>', moon: '<path d="M20 5A12 12 0 1 0 27 20A10 10 0 0 1 20 5Z"/>', people: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3.500"/><path d="M4 26Q4 18 11 18T18 26M21 19Q28 19 28 26"/>',
+  horn: '<path d="M5 13H10L20 7V25L10 19H5ZM10 19V26M25 12Q27 16 25 20"/>', table: '<path d="M4 12H28M8 12V26M24 12V26M11 7H15M18 7H22"/>', cards: '<rect x="6" y="9" width="12" height="17" rx="2"/><path d="M13 6L24 5Q26 5 26 7L27 21"/>', three: '<circle cx="16" cy="9" r="4"/><circle cx="8" cy="20" r="4"/><circle cx="24" cy="20" r="4"/>', lamp: '<path d="M16 4V9M7 20Q7 9 16 9T25 20ZM13 24Q16 27 19 24"/>',
+  person: '<circle cx="16" cy="10" r="5"/><path d="M6 27Q6 18 16 18T26 27"/>', bolt: '<path d="M18 4L8 18H15L13 28L24 13H17Z"/>', skull: '<path d="M7 15Q7 5 16 5T25 15Q25 19 21 21V26H11V21Q7 19 7 15Z"/><path d="M12.500 14V15M19.500 14V15M16 23V26"/>', arrow: '<path d="M5 16H26M18 8L26 16L18 24"/>', clock: '<circle cx="16" cy="16" r="11"/><path d="M16 9V16L21 19"/>',
+  hand: '<path d="M9 17V9M13 15V6M17 15V6M21 16V9M9 15Q9 27 16 27T24 18L26 14"/>', weight: '<path d="M10 16H22M7 9V23M4 12V20M25 9V23M28 12V20"/>', gear: '<circle cx="16" cy="16" r="5"/><path d="M16 4V8M16 24V28M4 16H8M24 16H28M7.500 7.500L10.500 10.500M21.500 21.500L24.500 24.500M24.500 7.500L21.500 10.500M10.500 21.500L7.500 24.500"/>', book: '<path d="M16 8Q10 5 4 7V25Q10 23 16 26Q22 23 28 25V7Q22 5 16 8ZM16 8V26"/>',
+  flag: '<path d="M8 28V5M8 6H25L20 12L25 18H8"/>', coin: '<circle cx="16" cy="16" r="11"/><path d="M13 12L17 9V23M13 23H21"/>', map: '<path d="M4 8L12 5L20 8L28 5V24L20 27L12 24L4 27ZM12 5V24M20 8V27"/>', mix: '<circle cx="12" cy="16" r="8"/><circle cx="20" cy="16" r="8"/>', ruler: '<path d="M3 11H29V21H3ZM9 11V15M15 11V17M21 11V15"/>', water: '<path d="M16 4Q25 15 25 20A9 9 0 0 1 7 20Q7 15 16 4Z"/>',
+  mug: '<path d="M7 9H21V27H7ZM21 13H27V22H21M11 14V22M17 14V22"/>', cap: '<circle cx="16" cy="16" r="11" stroke-dasharray="3 2.700"/><path d="M12 11H19L15 15Q20 15 20 18.500T12 20"/>', sun: '<path d="M5 23H27M9 23A7 7 0 0 1 23 23M16 6V11M6 12L9 15M26 12L23 15"/>', bottle: '<path d="M13 4H19V11Q23 13 23 18V28H9V18Q9 13 13 11ZM9 19H23"/>', lock: '<path d="M7 15H25V27H7ZM11 15V11A5 5 0 0 1 21 11V15"/>' };
+  return k => m[k] ? ico(m[k]) : iconFor(k); })();
+const TIER = l => l.at.length === 1 ? ['gold'] : ['bronze', 'silver', 'gold'];
+// A bottle cap with the picture on it: grey until the first star, then bronze, silver and gold.
+const badge = (f, level) => `<span class="fcap ${level ? TIER(f)[level - 1] : 'none'}">${CAP}<i>${GLYPH(f.secret && !level ? 'lock' : f.icon)}</i></span>`;
+const pips = (f, level) => `<span class="pips" role="img" aria-label="${level} of ${f.at.length} stars">${f.at.map((_, i) => `<svg viewBox="0 0 24 24" class="${i < level ? 'on' : ''}"><path d="M12 2L15 9L22 9.500L16.500 14L18.500 21.500L12 17.500L5.500 21.500L7.500 14L2 9.500L9 9Z"/></svg>`).join('')}</span>`;
+const rankOf = n => [...RANKS].reverse().find(r => n >= r[0]), nextRank = n => RANKS.find(r => n < r[0]);
+function featRow({ f, n, level, when }) {
+  const hide = f.secret && !level, goal = f.at[Math.min(level, f.at.length - 1)], full = level >= f.at.length;
+  return `<li class="feat ${level ? 'got' : ''} ${full ? 'full' : ''}" data-feat="${f.id}">${badge(f, level)}<div><h4>${esc(hide ? 'Secret' : f.name)}</h4><p>${esc(hide ? 'You will know it when it happens.' : featText(f, goal))}</p>${hide ? '' : full ? `<small>Done${when ? ' ' + new Date(when).toLocaleDateString() : ''}</small>` : goal > 1 ? `<div class="fbar"><i style="width:${Math.min(100, n / goal * 100)}%"></i><b>${Math.min(n, goal)} / ${goal}</b></div>` : ''}</div>${pips(f, level)}</li>`;
+}
+function featPage(cat = 'nights') {
+  const l = Feats.all(), n = Feats.stars(), r = rankOf(n), nx = nextRank(n), of = c => l.filter(x => x.f.cat === c), sum = x => x.reduce((s, y) => s + y.level, 0), max = x => x.reduce((s, y) => s + y.f.at.length, 0);
+  modal(`<h2>Achievements</h2><div class="frank"><div><b>${esc(r[1])}</b><span>${n} of ${FEAT_STARS} stars${nx ? `. ${nx[0] - n} more to become ${esc(nx[1])}` : ''}</span></div><div class="fbar"><i style="width:${n / FEAT_STARS * 100}%"></i></div></div>
+  <nav class="tabs ftabs">${Object.entries(FEAT_CATS).map(([k, t]) => `<button data-do="feats" data-k="${k}" class="${k === cat ? 'on' : ''}" ${k === cat ? 'aria-current="true"' : ''} style="--c:#c9862a"><span>${t}<small>${sum(of(k))} / ${max(of(k))}</small></span></button>`).join('')}</nav><ul class="feats">${of(cat).map(featRow).join('')}</ul><p class="hint">Online games and games against the computer both count. Your progress is kept in this browser.</p>`, 'wide');
+}
+// New stars slide in at the top, one after another. They never cover the hand or stop a click.
+const toasts = document.createElement('div'); toasts.id = 'toasts'; toasts.setAttribute('role', 'status'); document.body.append(toasts);
+let toastQ = [], toasting = false, earned = { g: null, l: [] };
+function won(list, g) { if (!list.length) return; if (g) { if (earned.g !== g) earned = { g, l: [] }; for (const x of list) { earned.l = earned.l.filter(y => y.f !== x.f); earned.l.push(x); } } toastQ.push(...list); if (!toasting) nextToast(); }
+function nextToast() {
+  const x = toastQ.shift(); toasting = !!x; if (!x) { toasts.innerHTML = ''; return; } const { f, level } = x;
+  toasts.innerHTML = `<div class="toast">${badge(f, level)}<div><small>Achievement${toastQ.length ? `, ${toastQ.length} more` : ''}</small><b>${esc(f.name)}</b><p>${esc(featText(f, f.at[level - 1]))}</p></div>${pips(f, level)}</div>`; Sound.play('feat'); setTimeout(nextToast, toastQ.length > 3 ? 1700 : 3200);
+}
+function tallied(g) { // count what the host says I have done in this game
+  if (!V || !V.tally) return; const pals = lob && lob.online ? seats.filter(s => !s.robot).length : 1, x = {}, h = new Date().getHours();
+  if (pals > 1) { x.friend = 1; if (V.over === V.me) x.beat = 1; } if (pals > 3) x.full = 1; if (h < 4) x.late = 1; won(Feats.take(g && g + ':' + V.me, V.tally, x), g);
 }
 
 // ---------- screens
@@ -98,7 +137,7 @@ function home() {
   <label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off" value="${esc(nm)}" placeholder="Night owl">
   ${okSave ? `<button class="main" data-do="resume">Carry on with your saved game</button>` : ''}
   ${CAN_ONLINE ? `<div class="two"><div><button class="main" data-do="host">Open a table</button><small>You get a code to send to friends.</small></div><form id="joinf"><div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Table code" placeholder="CODE" value="${code}"><button class="main alt">Join</button></div><small>Type the code your friend sent.</small></form></div>${okLast && last.code !== code ? `<button class="ghost" data-do="rejoin">Rejoin table ${esc(last.code)}</button>` : ''}` : `<p class="hint">This copy is for solo games against the computer. Online tables work in the downloaded or hosted version.</p>`}
-  <button class="${CAN_ONLINE ? 'ghost' : 'main'}" data-do="solo">Practise against the computer</button><div class="row">${topBtns()}</div></div></main>`;
+  <button class="${CAN_ONLINE ? 'ghost' : 'main'}" data-do="solo">Practise against the computer</button><button class="ghost fbtn" data-do="feats">${GLYPH('crown')}<span>Achievements<small>${esc(rankOf(Feats.stars())[1])}, ${Feats.stars()} of ${FEAT_STARS} stars</small></span></button><div class="row">${topBtns()}</div></div></main>`;
 }
 function lobby() {
   const me = lob.me === 0, n = lob.seats.length, url = /^https?:/.test(location.protocol) ? location.href.split('#')[0] + '#' + lob.code : '';
@@ -196,7 +235,6 @@ function playsLeft(q) {
   const use = q && q.type === 'main' ? q.opts.filter(o => o.k === 'use').length : 0;
   return `<div class="lefts" role="group" aria-label="Still to play this turn" style="--p:${PC[P.i]}"><h3>${P.i === V.me ? 'You can still play' : esc(P.name) + ' can still play'}</h3><div>${tile(EGG, cr.length, 'crew', [...new Set(lim)].map(x => lim.length > 1 && lim.filter(y => y === x).length > 1 ? x.replace('1', lim.filter(y => y === x).length) : x).join('; '))}${tile(BOLT, P.stunts, P.stunts === 1 ? 'stunt' : 'stunts')}${use ? tile(HANDY, use, use === 1 ? 'ability' : 'abilities') : ''}</div></div>`;
 }
-const ico = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const BUBBLE = ico('<path d="M4 6H28V22H15L8 28V22H4Z"/><path d="M10 12H22M10 16.500H18"/>'), HORN = ico('<path d="M4 12H9L17 6V26L9 20H4Z"/><path d="M22 11Q25 16 22 21M26 8Q31 16 26 24"/>'), HUSH = ico('<path d="M4 12H9L17 6V26L9 20H4Z"/><path d="M22 12L30 20M30 12L22 20"/>');
 function tauntMenu() {
   const f = V.players[V.me].factions; return `<div class="taunts" role="menu" aria-label="Taunts">${[...COMMON, ...f].map(k => `<button role="menuitem" data-do="taunt" data-k="${k}">${TAUNTS[k].label ? `<b>${TAUNTS[k].label}</b>` : `<b class="fx" style="--c:${FACTIONS[k].c}">${iconFor(k)}${esc(FACTIONS[k].name)}</b>`}<span>${esc(TAUNTS[k].text)}</span></button>`).join('')}</div>`;
@@ -210,7 +248,6 @@ function heard(m) { // someone taunts: a bubble under their name, and their voic
   speak(m.k, V.players[m.p].factions[0]);
 }
 // Hero Power: a bottle cap you can pop once a turn.
-const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
 const heroOpts = q => q && q.type === 'main' ? q.opts.map((o, i) => [o, i]).filter(x => x[0].k === 'hero') : [];
 function heroPower(q) {
   if (V.over != null || V.scoring || V.cur !== V.me) return ''; const o = heroOpts(q), P = V.players[V.me];
@@ -229,7 +266,7 @@ const logLines = () => V.log.slice(-60).reverse().map(l => `<li class="${l.text.
 const peek = () => { const id = focusCard && focusCard.id; return id && cardDef(id) ? bigCard(id, focusCard.pow) + whyBox(focusCard) : ''; };
 function results() {
   const o = [...V.players].sort((a, b) => (b.i === V.over) - (a.i === V.over) || b.score - a.score);
-  modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div><div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
+  modal(`<h2>${V.over === V.me ? 'You win!' : esc(V.players[V.over].name) + ' wins!'}</h2><div class="final">${o.map(P => `<div class="srow" style="--p:${PC[P.i]}"><span>${esc(P.name)}</span><em>${P.factions.map(f => esc(FACTIONS[f].name)).join(' + ')}</em><b>${P.score}</b></div>`).join('')}</div>${earned.g && earned.g === V.g ? `<h3>Achievements from this game</h3><ul class="feats">${earned.l.map(({ f, level }) => `<li class="feat got" data-feat="${f.id}">${badge(f, level)}<div><h4>${esc(f.name)}</h4><p>${esc(featText(f, f.at[level - 1]))}</p></div>${pips(f, level)}</li>`).join('')}</ul>` : ''}<div class="row">${lob && lob.me === 0 ? `<button class="main" data-do="again">Play again</button>` : `<p class="hint">The host can start another game.</p>`}<button class="ghost" data-do="quit">Leave table</button></div>`);
 }
 
 // ---------- drawing, with cards sliding from where they were
@@ -257,7 +294,7 @@ function draw() {
 const saveName = () => { const n = $('#name') ? $('#name').value : store.get('name'); store.set('name', n || ''); return n; };
 const go = (l) => { notice = ''; link = l; draw(); };
 const DO = {
-  rules: () => modal(RULES, 'wide'), cards: () => gallery(), gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, roarnow: roar,
+  rules: () => modal(RULES, 'wide'), cards: () => { gallery(); won(Feats.did('gallery')); }, gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, roarnow: roar,
   host: () => { const n = saveName(); link = new Host(onMsg, true); notice = ''; link.start(n); },
   solo: () => { const n = saveName(); link = new Host(onMsg, false); notice = ''; link.start(n); link.addBot(); },
   resume: () => { const s = store.get('save'); link = new Host(onMsg, s.online); notice = ''; link.resume(s); },
@@ -268,20 +305,20 @@ const DO = {
   ans: d => answer([+d.a]), done: () => answer([...picked]), none: () => answer([]), hide: () => { hidden = true; draw(); }, show: () => { hidden = false; draw(); }, unsel: () => { sel = null; draw(); }, results, log: () => modal(`<h2>What happened</h2><ol class="log">${logLines()}</ol>`),
   pick: d => { const q = myReq(), i = +d.a; if (!q) return; if (q.max === 1) picked = picked[0] === i ? [] : [i]; else if (picked.includes(i)) picked = picked.filter(x => x !== i); else if (picked.length < q.max) picked.push(i); draw(); },
   hand: d => { const u = +d.uid, q = myReq(); focusCard = { id: d.id }; if (!q || q.type !== 'main') { if (narrow()) modal(bigCard(d.id), 'one'); else draw(); return; } sel = sel === u ? null : u; draw(); },
-  history: history_, seen: (d, el) => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id) + (el.closest('.log') ? '<div class="row"><button class="main" data-do="log">Back to the log</button></div>' : ''), 'one'); else if (el.closest('.log')) tip(el); else $('#peek').innerHTML = peek(); },
+  feats: d => featPage(d.k), history: history_, seen: (d, el) => { focusCard = { id: d.id }; if (narrow()) modal(bigCard(d.id) + (el.closest('.log') ? '<div class="row"><button class="main" data-do="log">Back to the log</button></div>' : ''), 'one'); else if (el.closest('.log')) tip(el); else $('#peek').innerHTML = peek(); },
   look: d => { focusCard = { id: d.id }; if (narrow()) modal(baseCard(d.id), 'one'); else $('#peek').innerHTML = peek(); },
   base: d => { const t = targets(), i = t.base[d.uid]; if (i !== undefined) answer([i]); },
   crew: d => {
     const u = +d.uid, t = targets(), q = myReq(), i = t.crew[u];
     if (i !== undefined) { if (q.type === 'main' || q.max === 1) return answer([i]); picked = picked.includes(i) ? picked.filter(x => x !== i) : picked.length < q.max ? [...picked, i] : picked; return draw(); }
     const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
-    if (c.id === 'rexina' && c.ctrl === V.me) link.send({ t: 'roar', uid: u });
+    if (c.id === 'rexina' && c.ctrl === V.me) { link.send({ t: 'roar', uid: u }); won(Feats.did('roar'), V.g); }
     const use = t.use[u];
     if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}${whyBox(c)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
     focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + whyBox(c) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
   },
   taunts: () => { tauntOpen = !tauntOpen; draw(); if (tauntOpen) { const b = $('.taunts button'); if (b) b.focus({ preventScroll: true }); } },
-  taunt: d => { tauntOpen = false; draw(); if (Date.now() - tauntAt < 3100) return; tauntAt = Date.now(); link.send({ t: 'taunt', k: d.k }); const b = () => $('.say[data-do=taunts]'); if (b()) b().classList.add('wait'); setTimeout(() => { if (b()) b().classList.remove('wait'); }, 3100); },
+  taunt: d => { tauntOpen = false; draw(); if (Date.now() - tauntAt < 3100) return; tauntAt = Date.now(); link.send({ t: 'taunt', k: d.k }); won(Feats.did('taunt'), V && V.g); const b = () => $('.say[data-do=taunts]'); if (b()) b().classList.add('wait'); setTimeout(() => { if (b()) b().classList.remove('wait'); }, 3100); },
   hush: d => { const i = +d.i; if (mutes.has(i)) mutes.delete(i); else { mutes.add(i); const b = says.querySelector(`[data-p="${i}"]`); if (b) { b.remove(); try { speechSynthesis.cancel(); } catch {} } } store.set('mutes', { code: lob.code, list: [...mutes] }); draw(); },
   hero: heroAsk, use: d => { closeModal(); answer([+d.a]); },
   mydeck: () => { const l = V.pile || [], n = {}; for (const c of l) n[c] = (n[c] || 0) + 1; modal(`<h2>Your draw pile (${l.length})</h2><p class="hint">In alphabetical order, not in the order you will draw them. Only you can see this. When the pile runs out, your discard pile is shuffled into a new one.</p><div class="gal">${Object.keys(n).map(c => `<div class="copies">${bigCard(c)}<small>${n[c] === 1 ? '1 left' : n[c] + ' left'}</small></div>`).join('') || '<p class="hint">Empty.</p>'}</div>`, 'wide'); },

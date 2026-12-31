@@ -1,0 +1,8 @@
+// how often bots earn each thing
+const fs=require('fs'),R=__dirname+'/../src/';const src=['engine','cards','bot'].map(f=>fs.readFileSync(R+f+'.js','utf8')).join('\n')+';const store={get(){return null},set(){}};'+fs.readFileSync(R+'feats.js','utf8')+';return {Game,FEATS,FEAT_STARS,Feats,botAnswer,SETS,FACTIONS,tallyOf,featText,CARDS}';
+const L=new Function(src)();const N=+process.argv[2]||600;const assert=require('assert');
+(async()=>{const hit={},seats=[0];const sum={},turns=[];for(let k=0;k<N;k++){const np=2+k%3,pl=Array.from({length:np},(_,i)=>({name:'P'+i})),seed=k*7919+1;let g;const io={beat:async()=>{},ask:async(p,r)=>L.botAnswer(g,p,r)};g=new L.Game(seed,pl,io,[],Object.keys(L.SETS));await g.run();turns.push(g.turn/np);
+ if(k%40===0){const h=new L.Game(seed,pl,{beat:async()=>{},ask(){throw 1}},g.answers,g.sets);await h.run();assert.deepEqual(h.tally,g.tally)}
+ for(let p=0;p<np;p++){seats[0]++;const t=L.tallyOf(g,p);for(const x in t.c)sum[x]=(sum[x]||0)+t.c[x];for(const f of L.FEATS){const a=f.src[0],K=f.src.slice(2);if(a==='n')continue;const v=a==='b'?Math.max(t.c[K]||0,t.m[K]||0):t.c[K]||0;f.at.forEach((n,i)=>{const kk=f.id+' '+i;hit[kk]=hit[kk]||[0,0];const own=f.cat==='tricks'?g.players[p].factions.includes(f.icon):true;if(own){hit[kk][1]++;if(v>=n)hit[kk][0]++}})}}}
+ console.log('stars',L.FEAT_STARS,'list',L.FEATS.length,'rounds',(turns.reduce((a,b)=>a+b)/N).toFixed(1));console.log('per seat and game:',Object.entries(sum).filter(x=>!/_/.test(x[0])).map(([a,b])=>a+' '+(b/seats[0]).toFixed(2)).join(', '));
+ console.log(L.FEATS.filter(f=>f.src[0]!=='n').map(f=>f.id+' '+f.at.map((n,i)=>n+':'+(100*hit[f.id+' '+i][0]/hit[f.id+' '+i][1]).toFixed(1)+'%').join(' ')).join('\n'))})().catch(e=>{console.log(e);process.exit(1)});

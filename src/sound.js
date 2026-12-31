@@ -9,6 +9,7 @@ const Sound = (() => {
     turn() { tone(660, 0, .3, 'sine', .14); tone(990, .12, .45, 'sine', .12); }, destroy() { tone(240, 0, .28, 'sawtooth', .07, 50); },
     push() { [0, .11, .22, .33].forEach((t, i) => tone(260 + i * 45, t, .1, 'sine', .16, 180 + i * 45)); },
     full() { [0, .14, .28].forEach(t => tone(520, t, .12, 'square', .05)); }, score() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .4, 'triangle', .13)); },
+    feat() { [784, 988, 1319].forEach((f, i) => tone(f, .1 + i * .09, .5, 'sine', .11)); tone(2637, .4, .5, 'sine', .035); },
     babble(text, note = 260, rate = 1) { // a cartoon voice: one buzz for each vowel, up at the end for a question
       const v = text.toLowerCase().match(/[aeiouy]+/g) || ['a'], step = .13 / rate, up = text.endsWith('?'); v.forEach((c, i) => { const f = note * ({ a: 1.12, e: 1.25, i: 1.4, o: .95, u: .88, y: 1.3 }[c[0]]) * (up && i > v.length - 3 ? 1.3 : 1); tone(f, i * step, step * .92, 'sawtooth', .05, f * .86); tone(f * 2, i * step, step * .8, 'triangle', .07, f * 1.7); });
     },
