@@ -27,6 +27,7 @@ const cardDef = id => CARDS[id] || BASES[id];
 
 const ico = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
+const NOTE = ico('<path d="M12 24V7L26 4V21"/><circle cx="8.500" cy="24" r="3.500" fill="currentColor"/><circle cx="22.500" cy="21" r="3.500" fill="currentColor"/>');
 // ---------- sending and receiving
 function onMsg(m) {
   if (m.t === 'lobby') { const first = !lob || lob.code !== m.code; lob = m; if (first) loadMutes(); seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
@@ -41,11 +42,11 @@ function quit() { if (link) link.close(); link = lob = V = null; sel = null; sen
 
 // ---------- effects
 function effect(f) {
-  const s = { play: 'play', stunt: 'stunt', destroy: 'destroy', push: 'push', full: 'full', score: 'score', over: 'over', roar: 'roar', move: 'play' }[f.kind]; const fx = $('#fx');
+  const s = { play: 'play', stunt: 'stunt', destroy: 'destroy', push: 'push', full: 'full', score: 'score', over: 'over', move: 'play' }[f.kind]; const fx = $('#fx');
   if (f.kind === 'play' && f.id === 'rexina') return roar();
   if (f.kind === 'turn') { if (f.p === V.me) { Sound.play('turn'); flash(`<div class="banner" style="--p:${PC[f.p]}">Your turn</div>`, 1100); } return; }
-  if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
+  if (f.kind === 'play' && ACES[f.id]) hearAce(f.id, f.uid);
   if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
   if (f.kind === 'first') return drawFirst(f.p);
   if (f.kind === 'duel') { Sound.play('full'); flash(`<div class="banner gold">Tied! ${f.who.includes(V.me) ? 'Get ahead to win' : f.who.map(i => esc(V.players[i].name)).join(' v ')}</div>`, 2600); }
@@ -60,6 +61,12 @@ function drawFirst(p) {
   const go = () => { if (!box.isConnected) return; const at = (p + 1 - steps + i + n * steps) % n; l.forEach((x, k) => x.classList.toggle('lit', k === at)); i++; if (i < steps) { Sound.play('tick'); setTimeout(go, 60 + 190 * (i / steps) ** 2); } else { box.classList.add('done'); box.querySelector('p').textContent = p === V.me ? 'You pick first!' : V.players[p].name + ' picks first!'; Sound.play('turn'); } }; go();
 }
 let flashTimer; function flash(html, ms) { const fx = $('#fx'); clearTimeout(flashTimer); fx.innerHTML = html; flashTimer = setTimeout(() => { fx.innerHTML = ''; }, ms); }
+// An ace card's own sound, on this screen only. The note on the card bounces along.
+let roaring = 0;
+function hearAce(id, uid) {
+  if (id === 'rexina') { if (Date.now() - roaring < 1900) return; roaring = Date.now(); return roar(); }
+  Sound.ace(id); if (uid && !calm.matches) requestAnimationFrame(() => { const n = document.querySelector(`.mini[data-uid="${uid}"] .note`); if (n) n.animate([0, -7, 0, -7, 0, -7, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 1300 }); });
+}
 function roar() {
   Sound.play('roar'); flash(`<div class="roar" role="img" aria-label="King Char roars"><i></i><i></i><i></i><svg viewBox="-110 -120 220 200">${g(0, 0, 1.05, dino('#c9402f', '#ffd9a0', `<g class="jaw">${rex('#c9402f')}</g>`, p('M-34 -54Q-52 -84 -26 -88Q-16 -108 8 -98Q34 -106 38 -82Q58 -70 38 -54Q4 -66 -34 -54Z', '#fff') + p('M-16 30H16L20 74H-20Z', '#fff') + T(0, 56, 13, 'KING')))}</svg><b>ROOOAR!</b></div>`, 1950);
   if (!calm.matches) document.body.animate(Array.from({ length: 15 }, (_, i) => ({ transform: `translate(${(i % 2 ? 1 : -1) * (15 - i) * .55}px, ${(i % 3 - 1) * (15 - i) * .35}px)` })), { duration: 1300 });
@@ -78,11 +85,12 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
 <section><h3>Taunts</h3><p>Press <b>Taunt</b> by your name to say something to the table. Your factions each add a line of their own. The loudspeaker by another player\u2019s name mutes their taunts, for you only.</p></section>
+<section><h3>Ace cards</h3><p>Every faction has an ace card, or a pair of them, marked with a music note. Everyone hears its sound when it is played. Click it on the table to hear it again, just for you.</p></section>
 <section><h3>Achievements</h3><p>You collect stars for what you do in your games. See them all from the start screen.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.keys(SETS).map(s => `<h3>${esc(SETS[s].name)}<small>${SETS[s].note}</small></h3>` + Object.entries(FACTIONS).filter(x => setOf(x[1]) === s).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('')).join('') + `<h3></h3><button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
-  const body = f === 'bases' ? Object.keys(SETS).map(s => `<h3 class="setname">${esc(SETS[s].name)}</h3>` + Object.keys(BASES).filter(b => setOf(FACTIONS[BASES[b].f]) === s).map(baseCard).join('')).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
+  const body = f === 'bases' ? Object.keys(SETS).map(s => `<h3 class="setname">${esc(SETS[s].name)}</h3>` + Object.keys(BASES).filter(b => setOf(FACTIONS[BASES[b].f]) === s).map(baseCard).join('')).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" >${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small>${ACES[c] ? `<button class="ghost hear" data-do="hear" data-id="${c}">${NOTE}Hear it</button>` : ''}</div>`).join('');
   modal(`<h2>${f === 'bases' ? `All ${Object.keys(BASES).length} bases` : esc(FACTIONS[f].name)}</h2>${f === 'bases' ? '' : `<p>${esc(FACTIONS[f].blurb)}</p>`}<nav class="tabs">${tabs}</nav><div class="gal ${f === 'bases' ? 'gb' : ''}">${body}</div>`, 'wide');
 }
 
@@ -178,8 +186,7 @@ function whyBox(c) {
 }
 function mini(c, t) {
   const d = CARDS[c.id], i = t.crew[c.uid], u = t.use[c.uid], on = i !== undefined, pk = on && myReq().type === 'crew' && picked.includes(i);
-  const king = c.id === 'rexina' && c.ctrl === V.me;
-  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
+  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${ACES[c.id] ? ', click to hear its sound' : ''}">${artFor(c.id)}${ACES[c.id] ? `<i class="note">${NOTE}</i>` : ''}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
 }
 function baseCol(b, t) {
   const d = BASES[b.id], i = t.base[b.uid], pct = Math.min(100, b.total / b.limit * 100);
@@ -294,7 +301,7 @@ function draw() {
 const saveName = () => { const n = $('#name') ? $('#name').value : store.get('name'); store.set('name', n || ''); return n; };
 const go = (l) => { notice = ''; link = l; draw(); };
 const DO = {
-  rules: () => modal(RULES, 'wide'), cards: () => { gallery(); won(Feats.did('gallery')); }, gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, roarnow: roar,
+  rules: () => modal(RULES, 'wide'), cards: () => { gallery(); won(Feats.did('gallery')); }, gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, hear: d => hearAce(d.id),
   host: () => { const n = saveName(); link = new Host(onMsg, true); notice = ''; link.start(n); },
   solo: () => { const n = saveName(); link = new Host(onMsg, false); notice = ''; link.start(n); link.addBot(); },
   resume: () => { const s = store.get('save'); link = new Host(onMsg, s.online); notice = ''; link.resume(s); },
@@ -312,7 +319,7 @@ const DO = {
     const u = +d.uid, t = targets(), q = myReq(), i = t.crew[u];
     if (i !== undefined) { if (q.type === 'main' || q.max === 1) return answer([i]); picked = picked.includes(i) ? picked.filter(x => x !== i) : picked.length < q.max ? [...picked, i] : picked; return draw(); }
     const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
-    if (c.id === 'rexina' && c.ctrl === V.me) { link.send({ t: 'roar', uid: u }); won(Feats.did('roar'), V.g); }
+    if (ACES[c.id]) { hearAce(c.id, u); if (c.id === 'rexina') won(Feats.did('roar'), V.g); }
     const use = t.use[u];
     if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}${whyBox(c)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
     focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + whyBox(c) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();

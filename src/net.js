@@ -43,7 +43,7 @@ class Host {
       return;
     }
     if (!s) return; const seat = this.seats.findIndex(x => x.token === s.token); if (seat < 0) return;
-    if (m.t === 'answer') this.answer(seat, m.n, m.a); else if (m.t === 'roar') this.roar(seat, m.uid); else if (m.t === 'taunt') this.taunt(seat, m.k); else if (m.t === 'leave') { this.drop(c, true); }
+    if (m.t === 'answer') this.answer(seat, m.n, m.a); else if (m.t === 'taunt') this.taunt(seat, m.k); else if (m.t === 'leave') { this.drop(c, true); }
   }
   freeName(n) { let k = n, i = 2; while (this.seats.some(s => s.name === k)) k = n.slice(0, 13) + ' ' + i++; return k; }
   drop(c, left) {
@@ -73,20 +73,20 @@ class Host {
   save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, gid: this.gid, answers: this.game.answers, sets: this.game.sets, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.sets = this.chosen = s.sets || ['core']; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
-    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
+    let wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data });
     if (kind === 'score') { const w = data.rank.find(r => r.place === 0), s = w && this.seats[w.p]; if (s && s.robot && Math.random() < .4) setTimeout(() => { const f = this.game && this.game.players[w.p].factions; if (f) this.taunt(w.p, ['mock', 'nice', ...f, ...f][Math.floor(Math.random() * 6)]); }, 1500 * this.speed); }
+    if (kind === 'play' && ACES[data.id]) wait = ACE_MS; // let the ace be heard
     if (wait) await new Promise(r => setTimeout(r, wait * this.speed));
   }
   answer(seat, n, a) { const q = this.pending; if (!q || q.p !== seat || q.n !== n || !Game.valid(q.req, a)) return; this.pending = null; q.res(a); }
   nudge() { const q = this.pending; if (!q || !this.seats[q.p].bot) return; setTimeout(() => { if (this.pending === q && this.seats[q.p].bot) this.answer(q.p, q.n, botAnswer(this.game, q.p, q.req)); }, (q.req.type === 'main' ? 800 : 500) * this.speed); }
   standIn(i) { this.seats[i].bot = true; this.lobby(); this.show(); this.nudge(); }
-  roar(seat, uid) { const g = this.game, c = g && g.cards[uid]; if (!c || c.id !== 'rexina' || c.ctrl !== seat || !c.at || Date.now() - (this.roared || 0) < 2200) return; this.roared = Date.now(); this.show({ kind: 'roar', p: seat }); }
   taunt(seat, k) { // at most one every 3 seconds a player
     const g = this.game, P = g && g.players[seat], now = Date.now(), last = (this.said ||= {}); if (!P || !g.ready || !mayTaunt(k, P.factions) || now - (last[seat] || 0) < 3000) return; last[seat] = now; this.each(() => ({ t: 'taunt', p: seat, k }));
   }
   again() { if (this.game) this.game.dead = true; this.game = null; this.pending = null; this.seats = this.seats.filter(s => s.on || s.robot); this.lobby(); }
-  send(m) { if (m.t === 'answer') this.answer(0, m.n, m.a); else if (m.t === 'roar') this.roar(0, m.uid); else if (m.t === 'taunt') this.taunt(0, m.k); }
+  send(m) { if (m.t === 'answer') this.answer(0, m.n, m.a); else if (m.t === 'taunt') this.taunt(0, m.k); }
   close() { this.closed = true; if (this.game) this.game.dead = true; clearInterval(this.beatTimer); clearTimeout(this.retry); if (this.peer) this.peer.destroy(); }
 }
 

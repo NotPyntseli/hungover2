@@ -1,6 +1,6 @@
 // Joins the source files into one page. dist/index.html is the online game; dist/preview.html leaves out PeerJS for solo-only hosting.
 const fs = require('fs'), path = require('path'), rd = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
-const js = ['engine', 'cards', 'bot', 'art', 'sound', 'taunts', 'net', 'feats', 'ui'].map(f => `// ===== ${f}.js\n` + rd(`src/${f}.js`)).join('\n');
+const js = ['engine', 'cards', 'bot', 'art', 'aces', 'sound', 'taunts', 'net', 'feats', 'ui'].map(f => `// ===== ${f}.js\n` + rd(`src/${f}.js`)).join('\n');
 const ver = require('crypto').createHash('sha1').update(rd('src/engine.js') + rd('src/cards.js')).digest('hex').slice(0, 10).replace(/^2069221647$/, '7cb2936239'); // left: hash of the current rules. right: the first release whose saved games still replay the same. Card numbers changed on 2026-12-31, so older saves are not offered
 const page = peer => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Hungover</title>

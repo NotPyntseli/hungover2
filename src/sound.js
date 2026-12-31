@@ -26,5 +26,7 @@ const Sound = (() => {
       const low = a.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 2600; growl.connect(shape).connect(mouth).connect(low).connect(out).connect(a.destination);
     },
   };
-  return { log: [], play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, babble(...a) { if (!muted) try { FX.babble(...a); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
+  let last = null; // one ace sound at a time: a new one fades the old one out
+  const ace = id => { const a = ctx(), f = ACE_FX[ACES[id]]; if (!a || !f) return; if (last) { last.gain.cancelScheduledValues(a.currentTime); last.gain.setTargetAtTime(0, a.currentTime, .03); } const o = last = a.createGain(), c = a.createDynamicsCompressor(); o.gain.value = .75; o.connect(c).connect(a.destination); f(aceKit(a, o)); setTimeout(() => { o.disconnect(); c.disconnect(); if (last === o) last = null; }, 3200); };
+  return { log: [], ace(id) { const n = ACES[id]; if (!n) return; if (n === 'roar') return this.play(n); this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted) try { ace(id); } catch {} }, play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, babble(...a) { if (!muted) try { FX.babble(...a); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
 })();

@@ -87,6 +87,7 @@ footer{background:#140a2b;border-top:3px solid var(--line)}footer.live{border-co
 #toasts{position:fixed;left:0;right:0;top:10px;z-index:31;pointer-events:none;display:grid;justify-items:center;padding:0 10px}.toast{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;width:min(430px,100%);background:#140a2b;border:3px solid var(--sun);border-radius:16px;padding:8px 14px;box-shadow:0 8px 30px #000a}.toast small{color:var(--sun);font-size:16px}.toast b{display:block;font-size:23px;line-height:1.05}.toast p{margin:2px 0 0;font-size:17px;line-height:1.15;color:var(--soft)}
 @media(prefers-reduced-motion:no-preference){.toast{animation:toast .35s ease-out}}@keyframes toast{from{transform:translateY(-120%)}}
 .final .srow>span{min-width:0;flex:0 1 auto;width:auto;overflow-wrap:anywhere}@media(max-width:600px){.final .srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.final .srow em{grid-row:2;margin:0;text-align:left}.final .srow b{grid-row:1/3;grid-column:2}}
+.mini .note{position:absolute;left:2px;top:2px;width:22px;height:22px;padding:3px;border-radius:50%;background:#140a2bd9;color:var(--sun);z-index:1}.note svg,.hear svg{display:block;width:100%;height:100%}.hear{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin:6px auto 0}.hear svg{width:20px;height:20px;color:var(--sun)}
 </style></head><body><div id="app"></div><div id="fx" aria-live="polite"></div><div id="modal"></div>
 
 <script>
@@ -1377,6 +1378,94 @@ const ICON = {
 };
 const iconFor = f => cache['i_' + f] || (cache['i_' + f] = `<svg viewBox="-32 -32 64 64" aria-hidden="true">${ICON[f]()}</svg>`);
 
+// ===== aces.js
+// The ace card (or strongest pair) of every faction has its own sound, made on the spot with Web Audio. The table hears it when the card is played.
+// King Char's is Sound's roar. Nothing here touches the rules.
+const ACES = { zib: 'saucer', rexina: 'roar', quiet: 'blades', kage: 'blades', markdown: 'foghorn', fridge: 'bootup', nettle: 'gavel', dean: 'sparkle', golem: 'sparkle', maitre: 'dinner', regina: 'jungle', draughty: 'haunting', duchess: 'steam', marshal: 'charge', pulp: 'chestbeat', original: 'fanfare', regular: 'agent', chef: 'rewind' };
+const ACE_MS = 1500; // how long the game waits, so the next card doesn't talk over it
+// a: audio context, out: where the sound goes. Works on an offline context too, which is how test/aces.js checks every sound.
+const aceKit = (a, out) => {
+  const T = a.currentTime + .03, dest = n => n.connect(out);
+  const env = (t, d, v, at = .01, hold = .3) => { const g = a.createGain(), s = T + t; g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v, s + at); g.gain.setValueAtTime(v, s + Math.max(at, d * hold)); g.gain.exponentialRampToValueAtTime(.0008, s + d); return g; };
+  const filt = (type, f, q = 1, t, d, to) => { const b = a.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, T + (t || 0)); if (to) b.frequency.exponentialRampToValueAtTime(to, T + t + d); return b; };
+  // path: list of [seconds, hertz] the pitch glides through
+  const osc = (type, path, t, d, v, o = {}) => {
+    const s = a.createOscillator(), p = typeof path === 'number' ? [[0, path]] : path; s.type = type; s.detune.value = o.cents || 0; s.frequency.setValueAtTime(p[0][1], T + t); for (const [x, f] of p.slice(1)) s.frequency.exponentialRampToValueAtTime(f, T + t + x);
+    if (o.vib) { const l = a.createOscillator(), g = a.createGain(); l.frequency.value = o.vib[0]; g.gain.value = o.vib[1]; l.connect(g).connect(s.detune); l.start(T + t); l.stop(T + t + d); }
+    let n = s; if (o.lp) { const f = filt('lowpass', o.lp, o.q || 1, t, d, o.lpTo); n.connect(f); n = f; } const e = env(t, d, v, o.at, o.hold);
+    if (o.form) for (const [f, g] of o.form) { const b = filt('bandpass', f, 7), w = a.createGain(); w.gain.value = g; n.connect(b).connect(w).connect(e); } else n.connect(e); // form: a mouth shape
+    dest(e); s.start(T + t); s.stop(T + t + d + .02);
+  };
+  const noise = (t, d, v, type, f, o = {}) => {
+    const len = Math.ceil(a.sampleRate * d), b = a.createBuffer(1, len, a.sampleRate), x = b.getChannelData(0); for (let i = 0; i < len; i++) x[i] = Math.random() * 2 - 1;
+    const s = a.createBufferSource(); s.buffer = b; const e = env(t, d, v, o.at, o.hold); s.connect(filt(type, f, o.q || 1, t, d, o.to)).connect(e); dest(e); s.start(T + t);
+  };
+  const bell = (f, t, d, v) => [[1, 1], [2.76, .5], [5.4, .25], [8.9, .12]].forEach(([m, g]) => osc('sine', f * m, t, d / Math.sqrt(m), v * g, { at: .003, hold: 0 }));
+  const thump = (t, f, v, d = .22) => { osc('sine', [[0, f * 2.2], [.05, f], [d, f * .7]], t, d, v, { at: .004, hold: .1 }); noise(t, .05, v * .5, 'lowpass', 900, { hold: 0 }); };
+  return { osc, noise, bell, thump };
+};
+const ACE_FX = {
+  saucer({ osc, noise }) { // a flying saucer swoops in, hovers and beams down
+    osc('sine', [[0, 1500], [.55, 420], [1.05, 760], [1.7, 300]], 0, 1.75, .26, { vib: [9, 120], at: .12, hold: .7 }); osc('triangle', [[0, 1510], [.55, 425], [1.05, 765], [1.7, 302]], 0, 1.75, .12, { vib: [13, 160], at: .12, hold: .7 });
+    for (let i = 0; i < 7; i++) osc('square', [[0, 1900 - i * 190], [.07, 1300 - i * 150]], .72 + i * .09, .08, .045); noise(.6, 1, .07, 'bandpass', 2600, { q: 6, to: 500, at: .2 });
+  },
+  blades({ osc, noise, bell }) { // two quick swishes, then steel
+    noise(0, .2, .5, 'bandpass', 900, { q: 1.6, to: 5200, at: .08 }); noise(.24, .2, .5, 'bandpass', 5000, { q: 1.6, to: 900, at: .07 });
+    for (const f of [2130, 2890, 3710, 5230]) osc('triangle', [[0, f], [1, f * 1.012]], .46, 1.05, .085, { at: .002, hold: 0 }); noise(.46, .12, .4, 'highpass', 4200, { hold: 0 }); bell(1480, .46, .8, .06);
+  },
+  foghorn({ osc, noise }) { // a harbour horn and two hawks
+    for (const [f, c] of [[92, 0], [138, 6], [185, -5]]) osc('sawtooth', [[0, f * .93], [.12, f], [1.1, f], [1.3, f * .92]], 0, 1.3, .2, { cents: c, lp: 620, at: .09, hold: .8 }); noise(0, 1.2, .05, 'lowpass', 500, { at: .1 });
+    for (const [t, k] of [[1.0, 1], [1.32, 1.12]]) osc('sawtooth', [[0, 1700 * k], [.06, 2500 * k], [.36, 1450 * k]], t, .38, .09, { vib: [34, 90], lp: 5000, at: .02, hold: .4 });
+  },
+  bootup({ osc, noise, thump }) { // a coin drops, the machine wakes and stomps
+    osc('sine', 2093, 0, .1, .13, { hold: 0 }); osc('sine', 2794, .08, .35, .13, { hold: 0 }); noise(.3, .1, .3, 'bandpass', 1500, { q: 3, hold: 0 });
+    osc('sawtooth', [[0, 55], [.6, 330]], .38, .62, .13, { lp: 900, lpTo: 2600, at: .08, hold: .8 }); osc('square', [[0, 110], [.6, 660]], .38, .62, .05, { lp: 1800, at: .08, hold: .8 });
+    for (const t of [1.06, 1.42]) { thump(t, 62, .55, .3); noise(t, .16, .2, 'bandpass', 2300, { q: 4, hold: 0 }); } [880, 1175, 1760].forEach((f, i) => osc('square', f, 1.56 + i * .075, .08, .05));
+  },
+  gavel({ osc, noise, thump }) { // three knocks and a goblin's cackle
+    for (const t of [0, .2, .4]) { thump(t, 190, .5, .14); noise(t, .06, .5, 'bandpass', 1100, { q: 2, hold: 0 }); }
+    [[.68, 520], [.81, 610], [.94, 560], [1.07, 660], [1.2, 590], [1.34, 480]].forEach(([t, f]) => osc('sawtooth', [[0, f * 1.18], [.1, f * .86]], t, .115, .6, { form: [[850, 1], [1700, .8], [3000, .35]], at: .012, hold: .3 }));
+  },
+  sparkle({ osc, noise, bell }) { // sugar magic: a quick climb, then a shower of sparks
+    [523, 659, 784, 988, 1175, 1568].forEach((f, i) => bell(f, i * .075, .7, .12)); noise(.1, .75, .06, 'bandpass', 3000, { q: 3, to: 9000, at: .4 });
+    [3136, 2637, 3951, 3520, 4699, 4186, 5274].forEach((f, i) => osc('sine', f, .5 + i * .085, .3, .065, { hold: 0, at: .003 })); for (const f of [784, 988, 1175, 1480]) osc('triangle', f, .5, 1.1, .05, { vib: [5, 14], at: .05, hold: .2 });
+  },
+  dinner({ osc, noise, bell }) { // the maître d's bell, and a very hungry guest
+    bell(1760, 0, .9, .2); bell(1760, .2, 1, .22); osc('sawtooth', [[0, 88], [.35, 128], [.8, 104], [1.25, 66]], .5, 1.3, .95, { vib: [7, 60], form: [[430, 1], [820, .9], [2300, .25]], at: .16, hold: .6 }); noise(.55, 1.1, .05, 'bandpass', 700, { q: 2, at: .2 });
+  },
+  jungle({ osc, noise }) { // stems creak, leaves unfold, and it bites
+    for (let i = 0; i < 9; i++) osc('sawtooth', [[0, 150 + i * 26], [.05, 230 + i * 30]], i * .085, .06, .16, { lp: 1500, q: 6, hold: 0 }); osc('triangle', [[0, 98], [.95, 392]], 0, 1, .16, { vib: [6, 30], at: .1, hold: .8 });
+    for (let i = 0; i < 6; i++) noise(.12 + i * .14, .2, .13 + i * .02, 'bandpass', 3600 + (i % 3) * 900, { q: 1.5, at: .06 }); for (const t of [1.06, 1.24]) { noise(t, .09, .75, 'bandpass', 1500, { q: 1.2, hold: 0 }); osc('square', [[0, 240], [.06, 90]], t, .08, .16, { lp: 1200, hold: 0 }); }
+  },
+  haunting({ osc, noise, bell }) { // last call: the bar bell and a long "oooh"
+    bell(1175, 0, 1.1, .17); bell(1175, .22, 1.1, .17); for (const c of [-9, 8]) osc('sawtooth', [[0, 330], [.55, 494], [1.1, 415], [1.6, 262]], .35, 1.6, .55, { cents: c, vib: [5.5, 45], form: [[360, 1], [780, .7]], at: .3, hold: .55 }); noise(.3, 1.6, .07, 'bandpass', 500, { q: 5, to: 1100, at: .5 });
+  },
+  steam({ osc, noise, bell }) { // gears wind up, then the espresso machine lets go
+    for (let i = 0; i < 7; i++) { noise(i * .085, .03, .5, 'bandpass', 2600 + (i % 2) * 900, { q: 5, hold: 0 }); osc('square', 420 + i * 45, i * .085, .025, .07, { hold: 0 }); }
+    noise(.62, 1, .28, 'highpass', 2400, { at: .04, hold: .5 }); for (const f of [1244, 1568, 1865]) osc('triangle', [[0, f * .82], [.1, f], [.7, f], [.9, f * .8]], .64, .92, .1, { vib: [28, 25], at: .05, hold: .7 }); bell(2349, 1.5, .5, .12);
+  },
+  charge({ osc, noise }) { // a cavalry bugle, answered by a bear
+    const horn = (f, t, d) => { osc('sawtooth', [[0, f * .97], [.03, f]], t, d, .16, { lp: 1200, lpTo: 2600, at: .02, hold: .75 }); osc('square', f, t, d, .045, { lp: 2200, at: .02, hold: .75 }); };
+    horn(392, 0, .12); horn(523, .13, .12); horn(659, .26, .12); horn(784, .39, .24); horn(659, .65, .12); horn(784, .78, .5); osc('sawtooth', [[0, 82], [.2, 118], [.75, 58]], 1.12, .8, .9, { vib: [27, 170], form: [[380, 1], [900, .8], [1900, .3]], at: .08, hold: .5 }); noise(1.12, .75, .16, 'bandpass', 600, { q: 1.2, to: 260, at: .1 });
+  },
+  chestbeat({ osc, thump, noise }) { // fists on a metal chest, then hoots
+    for (let i = 0; i < 8; i++) { thump(i * .095, i % 2 ? 92 : 112, .5, .13); osc('triangle', i % 2 ? 410 : 470, i * .095, .07, .07, { hold: 0 }); }
+    [[.84, 260], [1.05, 310], [1.26, 380], [1.47, 470]].forEach(([t, f]) => { osc('sawtooth', [[0, f], [.08, f * 1.5], [.17, f * 1.05]], t, .19, .75, { form: [[480, 1], [980, .8]], at: .03, hold: .5 }); noise(t, .12, .06, 'bandpass', 900, { q: 2, at: .03 }); });
+  },
+  fanfare({ osc }) { // a proud fanfare, and then the cheap copy of it
+    const tune = (t, k, type, v, o) => [[0, 523, .1], [.11, 523, .1], [.22, 698, .16], [.4, 880, .32]].forEach(([s, f, d], i) => { osc(type, f * k * (o.off ? [1, 1.03, .955, 1.045][i] : 1), t + s, d, v, o); if (!o.off) osc(type, f * k * 1.26, t + s, d, v * .5, o); });
+    tune(0, 1, 'sawtooth', .15, { lp: 2800, at: .015, hold: .75 }); tune(.86, .97, 'square', .085, { lp: 1500, q: 7, vib: [8, 55], at: .01, hold: .8, off: 1 });
+  },
+  agent({ osc, noise }) { // sneaking bass, finger snaps and a sting
+    [[0, 82.4], [.2, 98], [.4, 116.5], [.6, 110]].forEach(([t, f]) => { osc('sawtooth', f, t, .19, .3, { lp: 900, lpTo: 200, q: 4, at: .005, hold: .1 }); osc('sine', f, t, .19, .3, { at: .005, hold: .2 }); }); for (const t of [.2, .6]) noise(t, .05, .6, 'bandpass', 2300, { q: 2.5, hold: 0 });
+    for (const f of [329.6, 392, 466.2, 622.3]) osc('sawtooth', f, .84, .95, .075, { lp: 3000, lpTo: 700, vib: [5.5, 18], at: .01, hold: .15 });
+  },
+  rewind({ osc, noise, bell }) { // the tape runs backwards, and the same clock strikes twice
+    osc('sawtooth', [[0, 240], [.3, 1500], [.6, 380], [.8, 2100]], 0, .82, .1, { lp: 3200, vib: [19, 260], at: .04, hold: .85 }); noise(0, .8, .14, 'bandpass', 700, { q: 3, to: 4200, at: .1, hold: .9 });
+    for (const t of [.86, 1.3]) { noise(t, .025, .5, 'bandpass', 3200, { q: 4, hold: 0 }); bell(698, t + .04, .7, .2); bell(880, t + .04, .5, .08); }
+  },
+};
+
 // ===== sound.js
 // All sounds are made on the spot with Web Audio; nothing is sampled.
 const Sound = (() => {
@@ -1406,7 +1495,9 @@ const Sound = (() => {
       const low = a.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 2600; growl.connect(shape).connect(mouth).connect(low).connect(out).connect(a.destination);
     },
   };
-  return { log: [], play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, babble(...a) { if (!muted) try { FX.babble(...a); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
+  let last = null; // one ace sound at a time: a new one fades the old one out
+  const ace = id => { const a = ctx(), f = ACE_FX[ACES[id]]; if (!a || !f) return; if (last) { last.gain.cancelScheduledValues(a.currentTime); last.gain.setTargetAtTime(0, a.currentTime, .03); } const o = last = a.createGain(), c = a.createDynamicsCompressor(); o.gain.value = .75; o.connect(c).connect(a.destination); f(aceKit(a, o)); setTimeout(() => { o.disconnect(); c.disconnect(); if (last === o) last = null; }, 3200); };
+  return { log: [], ace(id) { const n = ACES[id]; if (!n) return; if (n === 'roar') return this.play(n); this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted) try { ace(id); } catch {} }, play(n) { this.log.push(n); if (this.log.length > 50) this.log.shift(); if (!muted && FX[n]) try { FX[n](); } catch {} }, babble(...a) { if (!muted) try { FX.babble(...a); } catch {} }, get muted() { return muted; }, toggle() { muted = !muted; try { localStorage.setItem('hungover-mute', muted ? '1' : '0'); } catch {} return muted; }, wake: ctx };
 })();
 
 // ===== taunts.js
@@ -1478,7 +1569,7 @@ class Host {
       return;
     }
     if (!s) return; const seat = this.seats.findIndex(x => x.token === s.token); if (seat < 0) return;
-    if (m.t === 'answer') this.answer(seat, m.n, m.a); else if (m.t === 'roar') this.roar(seat, m.uid); else if (m.t === 'taunt') this.taunt(seat, m.k); else if (m.t === 'leave') { this.drop(c, true); }
+    if (m.t === 'answer') this.answer(seat, m.n, m.a); else if (m.t === 'taunt') this.taunt(seat, m.k); else if (m.t === 'leave') { this.drop(c, true); }
   }
   freeName(n) { let k = n, i = 2; while (this.seats.some(s => s.name === k)) k = n.slice(0, 13) + ' ' + i++; return k; }
   drop(c, left) {
@@ -1508,20 +1599,20 @@ class Host {
   save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, gid: this.gid, answers: this.game.answers, sets: this.game.sets, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.sets = this.chosen = s.sets || ['core']; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
-    const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
+    let wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data });
     if (kind === 'score') { const w = data.rank.find(r => r.place === 0), s = w && this.seats[w.p]; if (s && s.robot && Math.random() < .4) setTimeout(() => { const f = this.game && this.game.players[w.p].factions; if (f) this.taunt(w.p, ['mock', 'nice', ...f, ...f][Math.floor(Math.random() * 6)]); }, 1500 * this.speed); }
+    if (kind === 'play' && ACES[data.id]) wait = ACE_MS; // let the ace be heard
     if (wait) await new Promise(r => setTimeout(r, wait * this.speed));
   }
   answer(seat, n, a) { const q = this.pending; if (!q || q.p !== seat || q.n !== n || !Game.valid(q.req, a)) return; this.pending = null; q.res(a); }
   nudge() { const q = this.pending; if (!q || !this.seats[q.p].bot) return; setTimeout(() => { if (this.pending === q && this.seats[q.p].bot) this.answer(q.p, q.n, botAnswer(this.game, q.p, q.req)); }, (q.req.type === 'main' ? 800 : 500) * this.speed); }
   standIn(i) { this.seats[i].bot = true; this.lobby(); this.show(); this.nudge(); }
-  roar(seat, uid) { const g = this.game, c = g && g.cards[uid]; if (!c || c.id !== 'rexina' || c.ctrl !== seat || !c.at || Date.now() - (this.roared || 0) < 2200) return; this.roared = Date.now(); this.show({ kind: 'roar', p: seat }); }
   taunt(seat, k) { // at most one every 3 seconds a player
     const g = this.game, P = g && g.players[seat], now = Date.now(), last = (this.said ||= {}); if (!P || !g.ready || !mayTaunt(k, P.factions) || now - (last[seat] || 0) < 3000) return; last[seat] = now; this.each(() => ({ t: 'taunt', p: seat, k }));
   }
   again() { if (this.game) this.game.dead = true; this.game = null; this.pending = null; this.seats = this.seats.filter(s => s.on || s.robot); this.lobby(); }
-  send(m) { if (m.t === 'answer') this.answer(0, m.n, m.a); else if (m.t === 'roar') this.roar(0, m.uid); else if (m.t === 'taunt') this.taunt(0, m.k); }
+  send(m) { if (m.t === 'answer') this.answer(0, m.n, m.a); else if (m.t === 'taunt') this.taunt(0, m.k); }
   close() { this.closed = true; if (this.game) this.game.dead = true; clearInterval(this.beatTimer); clearTimeout(this.retry); if (this.peer) this.peer.destroy(); }
 }
 
@@ -1707,6 +1798,7 @@ const cardDef = id => CARDS[id] || BASES[id];
 
 const ico = d => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const CAP = (() => { const n = 21, pt = (a, r) => `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; let d = 'M' + pt(0, 44); for (let i = 0; i < n; i++) d += `Q${pt((i + .5) / n * 2 * Math.PI, 54)} ${pt((i + 1) / n * 2 * Math.PI, 44)}`; return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${d}Z" fill="#ff6a4d" stroke="#1e1524" stroke-width="3"/><circle cx="50" cy="50" r="35" fill="#ffc94a" stroke="#1e1524" stroke-width="3"/><path d="M24 42A28 28 0 0 1 50 22" fill="none" stroke="#fff6e2" stroke-width="5" stroke-linecap="round"/></svg>`; })();
+const NOTE = ico('<path d="M12 24V7L26 4V21"/><circle cx="8.500" cy="24" r="3.500" fill="currentColor"/><circle cx="22.500" cy="21" r="3.500" fill="currentColor"/>');
 // ---------- sending and receiving
 function onMsg(m) {
   if (m.t === 'lobby') { const first = !lob || lob.code !== m.code; lob = m; if (first) loadMutes(); seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
@@ -1721,11 +1813,11 @@ function quit() { if (link) link.close(); link = lob = V = null; sel = null; sen
 
 // ---------- effects
 function effect(f) {
-  const s = { play: 'play', stunt: 'stunt', destroy: 'destroy', push: 'push', full: 'full', score: 'score', over: 'over', roar: 'roar', move: 'play' }[f.kind]; const fx = $('#fx');
+  const s = { play: 'play', stunt: 'stunt', destroy: 'destroy', push: 'push', full: 'full', score: 'score', over: 'over', move: 'play' }[f.kind]; const fx = $('#fx');
   if (f.kind === 'play' && f.id === 'rexina') return roar();
   if (f.kind === 'turn') { if (f.p === V.me) { Sound.play('turn'); flash(`<div class="banner" style="--p:${PC[f.p]}">Your turn</div>`, 1100); } return; }
-  if (f.kind === 'roar') return roar();
   if (s) Sound.play(s);
+  if (f.kind === 'play' && ACES[f.id]) hearAce(f.id, f.uid);
   if (f.kind === 'stunt' && f.p !== V.me) flash(`<div class="played"><p class="by" style="color:${PC[f.p]}">${esc(V.players[f.p].name)} plays</p>${bigCard(f.id)}</div>`, 2800);
   if (f.kind === 'first') return drawFirst(f.p);
   if (f.kind === 'duel') { Sound.play('full'); flash(`<div class="banner gold">Tied! ${f.who.includes(V.me) ? 'Get ahead to win' : f.who.map(i => esc(V.players[i].name)).join(' v ')}</div>`, 2600); }
@@ -1740,6 +1832,12 @@ function drawFirst(p) {
   const go = () => { if (!box.isConnected) return; const at = (p + 1 - steps + i + n * steps) % n; l.forEach((x, k) => x.classList.toggle('lit', k === at)); i++; if (i < steps) { Sound.play('tick'); setTimeout(go, 60 + 190 * (i / steps) ** 2); } else { box.classList.add('done'); box.querySelector('p').textContent = p === V.me ? 'You pick first!' : V.players[p].name + ' picks first!'; Sound.play('turn'); } }; go();
 }
 let flashTimer; function flash(html, ms) { const fx = $('#fx'); clearTimeout(flashTimer); fx.innerHTML = html; flashTimer = setTimeout(() => { fx.innerHTML = ''; }, ms); }
+// An ace card's own sound, on this screen only. The note on the card bounces along.
+let roaring = 0;
+function hearAce(id, uid) {
+  if (id === 'rexina') { if (Date.now() - roaring < 1900) return; roaring = Date.now(); return roar(); }
+  Sound.ace(id); if (uid && !calm.matches) requestAnimationFrame(() => { const n = document.querySelector(`.mini[data-uid="${uid}"] .note`); if (n) n.animate([0, -7, 0, -7, 0, -7, 0].map(y => ({ transform: `translateY(${y}px)` })), { duration: 1300 }); });
+}
 function roar() {
   Sound.play('roar'); flash(`<div class="roar" role="img" aria-label="King Char roars"><i></i><i></i><i></i><svg viewBox="-110 -120 220 200">${g(0, 0, 1.05, dino('#c9402f', '#ffd9a0', `<g class="jaw">${rex('#c9402f')}</g>`, p('M-34 -54Q-52 -84 -26 -88Q-16 -108 8 -98Q34 -106 38 -82Q58 -70 38 -54Q4 -66 -34 -54Z', '#fff') + p('M-16 30H16L20 74H-20Z', '#fff') + T(0, 56, 13, 'KING')))}</svg><b>ROOOAR!</b></div>`, 1950);
   if (!calm.matches) document.body.animate(Array.from({ length: 15 }, (_, i) => ({ transform: `translate(${(i % 2 ? 1 : -1) * (15 - i) * .55}px, ${(i % 3 - 1) * (15 - i) * .35}px)` })), { duration: 1300 });
@@ -1758,11 +1856,12 @@ const RULES = `<h2>How to play Hungover</h2>
 <section><h3>Tied at the end</h3><p>If players are level at the top with ${WIN} points or more, the game goes on. The first of them to be ahead after a turn wins. With three or four players, only the tied ones play on. The others stop taking turns and score nothing more. Their crew stay on the table and still help fill a base, but take no places.</p></section>
 <section><h3>Mixing pays</h3><p>With crew from two factions at the same base, you get <b>+${SAUCE} power</b> there.</p></section>
 <section><h3>Taunts</h3><p>Press <b>Taunt</b> by your name to say something to the table. Your factions each add a line of their own. The loudspeaker by another player\u2019s name mutes their taunts, for you only.</p></section>
+<section><h3>Ace cards</h3><p>Every faction has an ace card, or a pair of them, marked with a music note. Everyone hears its sound when it is played. Click it on the table to hear it again, just for you.</p></section>
 <section><h3>Achievements</h3><p>You collect stars for what you do in your games. See them all from the start screen.</p></section>
 <section><h3>Words on cards</h3><p><b>Battlecry</b> happens when the crew is played. <b>Always</b> counts while it is in play. <b>Once a turn</b> is a button on the card. <b>Ambush</b> cards can be played just before a base scores. <b>Encore</b> happens after its base scores. <b>Deathrattle</b> happens when it is destroyed. Power \u201cfor good\u201d lasts until the crew leaves play.</p></section></div>`;
 function gallery(f = 'tourists') {
   const tabs = Object.keys(SETS).map(s => `<h3>${esc(SETS[s].name)}<small>${SETS[s].note}</small></h3>` + Object.entries(FACTIONS).filter(x => setOf(x[1]) === s).map(([k, x]) => `<button data-do="gal" data-f="${k}" class="${k === f ? 'on' : ''}" style="--c:${x.c}">${iconFor(k)}<span>${esc(x.name)}</span></button>`).join('')).join('') + `<h3></h3><button data-do="gal" data-f="bases" class="${f === 'bases' ? 'on' : ''}" style="--c:#c9862a"><span>Bases</span></button>`;
-  const body = f === 'bases' ? Object.keys(SETS).map(s => `<h3 class="setname">${esc(SETS[s].name)}</h3>` + Object.keys(BASES).filter(b => setOf(FACTIONS[BASES[b].f]) === s).map(baseCard).join('')).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" ${c === 'rexina' ? 'data-do="roarnow"' : ''}>${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small></div>`).join('');
+  const body = f === 'bases' ? Object.keys(SETS).map(s => `<h3 class="setname">${esc(SETS[s].name)}</h3>` + Object.keys(BASES).filter(b => setOf(FACTIONS[BASES[b].f]) === s).map(baseCard).join('')).join('') : Object.keys(CARDS).filter(c => CARDS[c].f === f).map(c => `<div class="copies" >${bigCard(c)}<small>${CARDS[c].n === 1 ? '1 copy' : CARDS[c].n + ' copies'}</small>${ACES[c] ? `<button class="ghost hear" data-do="hear" data-id="${c}">${NOTE}Hear it</button>` : ''}</div>`).join('');
   modal(`<h2>${f === 'bases' ? `All ${Object.keys(BASES).length} bases` : esc(FACTIONS[f].name)}</h2>${f === 'bases' ? '' : `<p>${esc(FACTIONS[f].blurb)}</p>`}<nav class="tabs">${tabs}</nav><div class="gal ${f === 'bases' ? 'gb' : ''}">${body}</div>`, 'wide');
 }
 
@@ -1858,8 +1957,7 @@ function whyBox(c) {
 }
 function mini(c, t) {
   const d = CARDS[c.id], i = t.crew[c.uid], u = t.use[c.uid], on = i !== undefined, pk = on && myReq().type === 'crew' && picked.includes(i);
-  const king = c.id === 'rexina' && c.ctrl === V.me;
-  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${king ? ', click to roar' : ''}">${artFor(c.id)}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
+  return `<button class="mini ${on ? 'target' : ''} ${pk ? 'picked' : ''} ${u !== undefined && !sel ? 'usable' : ''}" data-uid="${c.uid}" data-id="${c.id}" data-do="crew" style="--c:${FACTIONS[d.f].c};--p:${PC[c.ctrl]}" aria-label="${esc(d.name)}, power ${c.pow}${(c.why || []).length ? ' (printed ' + d.power + ', ' + esc(c.why.map(w => signed(w.n) + ' ' + whoDid(w)).join(', ')) + ')' : ''}${on ? ', can be chosen' : ''}${u !== undefined ? ', has an ability to use' : ''}${ACES[c.id] ? ', click to hear its sound' : ''}">${artFor(c.id)}${ACES[c.id] ? `<i class="note">${NOTE}</i>` : ''}${eggs(c.pow, d.power)}<span>${esc(d.name)}</span>${whyTags(c)}${c.att.map(a => { const w = (c.why || []).find(x => x.k === 'on' && !x.own && x.id === a.id), n = w ? w.n / c.att.filter(x => x.id === a.id).length : 0; return `<i class="tag" data-id="${a.id}" style="--p:${PC[a.ctrl]}">${n ? `<b class="${n > 0 ? 'up' : 'down'}">${signed(n)}</b> ` : ''}${esc(CARDS[a.id].name)}</i>`; }).join('')}</button>`;
 }
 function baseCol(b, t) {
   const d = BASES[b.id], i = t.base[b.uid], pct = Math.min(100, b.total / b.limit * 100);
@@ -1974,7 +2072,7 @@ function draw() {
 const saveName = () => { const n = $('#name') ? $('#name').value : store.get('name'); store.set('name', n || ''); return n; };
 const go = (l) => { notice = ''; link = l; draw(); };
 const DO = {
-  rules: () => modal(RULES, 'wide'), cards: () => { gallery(); won(Feats.did('gallery')); }, gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, roarnow: roar,
+  rules: () => modal(RULES, 'wide'), cards: () => { gallery(); won(Feats.did('gallery')); }, gal: d => gallery(d.f), close: closeModal, mute: () => { Sound.toggle(); draw(); }, hear: d => hearAce(d.id),
   host: () => { const n = saveName(); link = new Host(onMsg, true); notice = ''; link.start(n); },
   solo: () => { const n = saveName(); link = new Host(onMsg, false); notice = ''; link.start(n); link.addBot(); },
   resume: () => { const s = store.get('save'); link = new Host(onMsg, s.online); notice = ''; link.resume(s); },
@@ -1992,7 +2090,7 @@ const DO = {
     const u = +d.uid, t = targets(), q = myReq(), i = t.crew[u];
     if (i !== undefined) { if (q.type === 'main' || q.max === 1) return answer([i]); picked = picked.includes(i) ? picked.filter(x => x !== i) : picked.length < q.max ? [...picked, i] : picked; return draw(); }
     const all = V.bases.flatMap(b => [...b.crew, ...b.stunts]), c = all.find(x => x.uid === u); if (!c) return;
-    if (c.id === 'rexina' && c.ctrl === V.me) { link.send({ t: 'roar', uid: u }); won(Feats.did('roar'), V.g); }
+    if (ACES[c.id]) { hearAce(c.id, u); if (c.id === 'rexina') won(Feats.did('roar'), V.g); }
     const use = t.use[u];
     if (use !== undefined && !sel) return modal(`${bigCard(c.id, c.pow)}${whyBox(c)}<div class="row"><button class="main" data-do="use" data-a="${use}">Use ability</button><button class="ghost" data-do="close">Not now</button></div>`, 'one');
     focusCard = c; if (narrow() && c.id !== 'rexina') modal(bigCard(c.id, c.pow) + whyBox(c) + (c.att || []).map(a => bigCard(a.id)).join(''), 'one'); else $('#peek').innerHTML = peek();
