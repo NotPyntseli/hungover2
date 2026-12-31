@@ -7,8 +7,11 @@ let token = (() => { let t; try { t = sessionStorage.getItem('hungover-token') |
 const peerOptions = () => { const q = window.HUNGOVER_PEER; return q ? q : { debug: 0 }; };
 const BOTS = ['Greasy Gary', 'Midnight Mabel', 'Pickle Pete', 'Neon Nora', 'Soggy Sam', 'Disco Dot'];
 
+// two factions for every player
+const setOf = d => d.set || 'core', enough = (sets, n) => Object.values(FACTIONS).filter(f => sets.includes(setOf(f))).length >= n * 2;
+
 class Host {
-  constructor(onMsg, online) { this.onMsg = onMsg; this.online = online; this.code = rid(5); this.seats = []; this.conns = new Map(); this.game = null; this.pending = null; this.status = online ? 'opening' : 'local'; this.speed = 1; }
+  constructor(onMsg, online) { this.onMsg = onMsg; this.online = online; this.code = rid(5); this.seats = []; this.conns = new Map(); this.game = null; this.pending = null; this.status = online ? 'opening' : 'local'; this.speed = 1; const s = store.get('sets'), all = Object.keys(SETS); this.sets = Array.isArray(s) && s.some(x => all.includes(x)) ? all.filter(x => s.includes(x)) : all; }
   start(name) { this.seats = [{ name: cleanName(name), token, on: true }]; if (this.online) this.open(); this.lobby(); }
   open() {
     clearTimeout(this.retry); if (this.closed) return;
@@ -50,18 +53,23 @@ class Host {
   }
   addBot() { if (this.seats.length < 4 && !this.game) { const free = BOTS.filter(b => !this.seats.some(s => s.name === b)); this.seats.push({ name: free[Math.floor(Math.random() * free.length)], token: 'bot' + rid(10), bot: true, on: true, robot: true }); this.lobby(); } }
   kick(i) { if (i > 0 && !this.game) { const [s] = this.seats.splice(i, 1); for (const [c, q] of [...this.conns]) if (q.token === s.token) { this.tell(c, { t: 'no', why: 'The host closed your seat.' }); this.conns.delete(c); setTimeout(() => { try { c.close(); } catch {} }, 300); } this.lobby(); } }
+  pickSet(id) { // the host chooses which card sets are on the table; at least one stays
+    if (this.game || !SETS[id]) return; const on = this.sets.includes(id), next = Object.keys(SETS).filter(x => x === id ? !on : this.sets.includes(x)); if (!next.length) return;
+    this.sets = next; store.set('sets', next); this.lobby();
+  }
   each(f) { for (const [c, s] of this.conns) { const i = this.seats.findIndex(x => x.token === s.token); if (i >= 0) this.tell(c, f(i)); } this.onMsg(f(0)); }
   pub() { return this.seats.map(s => ({ name: s.name, on: s.on, bot: !!s.bot, robot: !!s.robot })); }
-  lobby() { this.each(i => ({ t: 'lobby', code: this.code, me: i, seats: this.pub(), status: this.status, online: this.online, playing: !!this.game })); }
+  lobby() { this.each(i => ({ t: 'lobby', code: this.code, me: i, seats: this.pub(), sets: this.sets, status: this.status, online: this.online, playing: !!this.game })); }
   show(fx) { if (this.game) this.each(i => ({ t: 'view', v: this.game.view(i), seats: this.pub(), n: this.game.answers.length, fx })); }
   begin(saved) {
+    if (!saved && !enough(this.sets, this.seats.length)) return;
     const seed = saved ? saved.seed : crypto.getRandomValues(new Uint32Array(1))[0], answers = saved ? saved.answers : []; this.seed = seed;
     const io = { ask: (p, req) => new Promise(res => { this.pending = { p, req, n: this.game.answers.length, res }; this.save(); this.show(); this.nudge(); }), beat: (kind, data) => this.beat(kind, data || {}) };
-    const g = this.game = new Game(seed, this.seats.map(s => ({ name: s.name })), io, answers); this.lobby();
+    const g = this.game = new Game(seed, this.seats.map(s => ({ name: s.name })), io, answers, this.sets); this.lobby();
     g.run().then(() => { if (this.game === g) { store.set('save', null); } }, err => { console.error(err); if (this.game === g && !g.dead) { store.set('save', null); this.each(() => ({ t: 'no', why: 'The game hit a snag and had to stop. Sorry!' })); } });
   }
-  save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, answers: this.game.answers, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
-  resume(s) { this.code = s.code; this.online = s.online; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
+  save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, answers: this.game.answers, sets: this.game.sets, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
+  resume(s) { this.code = s.code; this.online = s.online; this.sets = s.sets || ['core']; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
     const wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
     this.show({ kind, ...data });

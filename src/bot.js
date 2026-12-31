@@ -27,7 +27,7 @@ function botAnswer(g, p, req) {
         if (d.kind === 'crew') { const b = g.base(o.base); v = 3 + swing(b, d.power + (!g.mixed(p, b) && g.mine(p, b).some(c => g.def(c).f !== d.f) ? 2 : 0)) + d.power * 0.25; }
         else if (d.kind === 'now') v = 4 + R() * 2;
         else if (d.kind === 'base') { const b = g.base(o.base); v = 2 + g.mine(p, b).length + (b.stunts.some(u => g.cards[u].id === g.cards[o.uid].id) ? -3 : 0) + R(); }
-        else { const c = g.cards[o.crew]; v = 2 + g.power(c) * 0.5 + R(); }
+        else { const c = g.cards[o.crew]; v = 2 + (d.like ? d.like(g, p, c) : g.power(c) * 0.5) + R(); }
       }
       if (!best || v > best[0]) best = [v, i];
     });
@@ -37,6 +37,8 @@ function botAnswer(g, p, req) {
     const f = o => {
       const c = g.cards[o.uid], w = g.power(c), mine = c.ctrl === p, b = g.base(c.at);
       if (req.hint === 'harm4') return mine ? -9 : w <= 4 ? w + 5 : 1; if (req.hint === 'harm') return mine ? -5 - w : w + g.total(b) / g.limit(b) * 2;
+      if (req.hint === 'copy') return 1 + g.def(c).power * 0.2; if (req.hint === 'again') return (g.def(c).arrive && g.def(c).power <= 3 ? 2 : -1) - (w - g.def(c).power) - g.total(b) / g.limit(b);
+      if (req.hint === 'trade') return (g.def(c).farewell ? 3 : 0) - w * 0.3 + g.def(c).power * 0.4 - (w - g.def(c).power);
       if (req.hint === 'cost') return -w; if (req.hint === 'tidy') return (mine ? -1 : 1) * (g.power(c) - g.def(c).power);
       return mine ? w + swing(b, 2) : -5;
     };
@@ -49,6 +51,7 @@ function botAnswer(g, p, req) {
   });
   if (req.type === 'card') {
     if (req.hint === 'cost') { if (req.min === 0) { if (R() < 0.45) return []; } return top(o => -val(o.id), Math.max(1, req.min)); }
+    if (req.hint === 'spy') { const f = o => (g.cards[o.uid].owner === p ? -1 : 1) * (val(o.id) - 2.9); return top(f, req.max).filter(i => f(req.opts[i]) > 0); }
     if (req.hint === 'ambush') { const b = g.base(g.scoring), r = g.rank(b); return r.length && r[0].p === p && !g.bdef(b).reverse && r.every(x => x.p === p || x.v + 4 < r[0].v) ? [] : top(() => 0); }
     return top(o => val(o.id), req.max);
   }

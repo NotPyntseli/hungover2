@@ -1,4 +1,9 @@
 // kind: crew | now (one-off stunt) | base (stays on a base) | oncrew (stays on a crew)
+// Card sets the host can put on the table. A faction with no set belongs to the core game.
+const SETS = {
+  core: { name: 'The Night Market', note: 'The core game' },
+  late: { name: 'The 3 A.M. Crowd', note: 'First expansion' },
+};
 const FACTIONS = {
   tourists: { name: 'UFO Vendors', theme: 'Aliens', c: '#7b4fd6', d: '#3b1f7a', l: '#cdb6ff', blurb: 'Little green stallholders. They move everyone around and swap places.' },
   gym: { name: 'Grillosaurs', theme: 'Dinosaurs', c: '#e2622b', d: '#7a2a0c', l: '#ffd0a8', blurb: 'Dinosaurs with tongs. They marinate, bulk up for good and win by size.' },
@@ -12,11 +17,21 @@ const FACTIONS = {
   haunts: { name: 'Closing-Time Spirits', theme: 'Ghosts', c: '#8a7fb0', d: '#3d3560', l: '#e6e0fa', blurb: 'So sorry to haunt you. They borrow crew and lean on small hands.' },
   teatime: { name: 'Brass Baristas', theme: 'Steampunk', c: '#b0782a', d: '#593708', l: '#fbdca6', blurb: 'Steam, brass and very strong coffee. They build contraptions on bases.' },
   hussars: { name: 'Honey Hussars', theme: 'Bear cavalry', c: '#8c4a2f', d: '#451f10', l: '#f3cdb8', blurb: 'Cavalry officers who are also the bears. They charge in and bully rivals.' },
+  kongs: { set: 'late', name: 'Smoothie Kongs', theme: 'Cyborg apes', c: '#b8a01e', d: '#4f430a', l: '#f7eda6', blurb: 'Cyborg apes who run the juice bar. They bolt stunt after stunt onto their own crew.' },
+  knockoffs: { set: 'late', name: 'The Knock-Offs', theme: 'Shapeshifters', c: '#c2478f', d: '#5f1743', l: '#ffc6e6', blurb: 'Shapeshifters with a stall of fakes. They copy, swap and trade in crew.' },
+  shoppers: { set: 'late', name: 'Mystery Shoppers', theme: 'Super spies', c: '#4a5568', d: '#1c232e', l: '#cfd8e6', blurb: 'Secret agents with shopping lists. They read decks and hands, and spoil surprises.' },
+  specials: { set: 'late', name: 'Yesterday\u2019s Specials', theme: 'Time travellers', c: '#1e9a94', d: '#083f43', l: '#b2f1ea', blurb: 'Time travellers selling last night\u2019s menu. They take things back and serve them again.' },
 };
 
 const has = (g, p, b) => g.mine(p, b).length > 0;
 const foe = (g, p) => c => c.ctrl !== p;
 const sib = (g, p, me) => c => c.ctrl === p && c.at === me.at && c.uid !== me.uid;
+// helpers for the first expansion
+const rolled = (g, p) => c => { const b = g.base(c.at), l = g.mine(p, b); return l.length > 0 && g.power(c) <= 2 + l.reduce((n, x) => n + x.att.length, 0); };
+const twin = (g, p, c) => { const P = g.players[p]; return [...P.discard, ...P.deck, ...P.hand].find(u => g.cards[u].id === c.id); };
+const gap = (g, c) => Math.min(5, Math.max(...g.crew().map(x => g.power(x))) - g.power(c));
+const tagged = (g, p, c) => g.crewAt(g.base(c.at)).filter(x => x.ctrl !== p && g.power(x) <= g.power(c) + 2 && !g.guarded(x, 'affect', p, 'stunt'));
+const late = (g, p) => g.allEnts().filter(e => e.ctrl !== p && (g.def(e).kind === 'crew' ? g.power(e) <= 3 && !g.guarded(e, 'return', p, 'stunt') : !e.on || !g.guarded(g.cards[e.on], 'affect', p, 'stunt')));
 
 const CARDS = {
   // ---------------------------------------------------------------- aliens
@@ -292,6 +307,110 @@ const CARDS = {
     push: { n: 2, text: 'Every other player gains 2 hangover.', go: (g, p) => { for (const o of g.others(p)) g.gain(o, 2); } } },
   supper: { f: 'hussars', kind: 'now', n: 2, name: 'Salmon Supper', text: 'One of your crew gets +2 power for good. Draw two cards and lose 1 hangover.',
     async play(g, p) { const c = await g.pickCrew(p, 'Who gets the biggest fish?', x => x.ctrl === p, { hint: 'help' }); if (c) g.token(c, 2); g.draw(p, 2); g.lose(p, 1); } },
+
+  // ================================================================ expansion 1: The 3 A.M. Crowd
+  // ---------------------------------------------------------------- cyborg apes
+  pulp: { f: 'kongs', kind: 'crew', n: 2, power: 4, name: 'Big Pulp', text: 'Battlecry: Put a stunt that stays on a crew from your discard pile on this.',
+    async arrive(g, p, c) { for (const u of await g.pickCards(p, 'Bolt on a stunt?', g.players[p].discard.filter(x => { const d = g.def(g.cards[x]); return d.kind === 'oncrew' && !d.removed && (!d.ok || d.ok(g, p, c)); }), { min: 0 })) g.attach(p, u, c); } },
+  gibbon: { f: 'kongs', kind: 'crew', n: 2, power: 3, name: 'Tinker Gibbon', text: 'Deathrattle: Take up to two stunts that stay on crew from your discard pile into your hand.',
+    async farewell(g, c, b, by, ctrl) { for (const u of await g.pickCards(ctrl, 'Save up to two stunts', g.players[ctrl].discard.filter(x => g.def(g.cards[x]).kind === 'oncrew'), { min: 0, max: 2 })) g.to(u, 'hand'); } },
+  baboon: { f: 'kongs', kind: 'crew', n: 3, power: 2, name: 'Juicer Baboon', text: 'Battlecry: You may play an extra stunt that stays on a crew.',
+    async arrive(g, p) { await g.stuntNow(p, 'Play a stunt on a crew?', g.players[p].hand.filter(u => g.def(g.cards[u]).kind === 'oncrew')); } },
+  macaque: { f: 'kongs', kind: 'crew', n: 3, power: 2, name: 'Grumpy Macaque', text: 'Always: +1 power for each of your crew here with a stunt on it, this one included.',
+    self: (g, c, b) => g.mine(c.ctrl, b).filter(x => x.att.length).length },
+  boost: { f: 'kongs', kind: 'oncrew', n: 2, good: true, name: 'Banana Booster', text: 'Stays on your crew. It has +3 power. When you play this, gain 2 hangover.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 3 : 0, play(g, p) { g.gain(p, 2); } },
+  spring: { f: 'kongs', kind: 'oncrew', n: 2, good: true, name: 'Spring-Loaded Arms', text: 'Stays on your crew. It has +1 power. Encore: After its base scores, you may move that crew to another base with all its stunts.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 1 : 0,
+    async encore(g, s, c, b) { if (c.ctrl !== s.ctrl || !g.canMove(c, c.ctrl, 'stunt')) return; const t = await g.pickBase(c.ctrl, `Swing ${g.nm(c)} to another base?`, x => x !== b, { hint: 'help', opt: true }); if (t) await g.move(c, t, c.ctrl, 'stunt'); } },
+  grip: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Non-Slip Grip', text: 'Stays on your crew. It has +2 power, and other players\u2019 stunts can\u2019t affect it.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 2 : 0, guard: (g, e, c, k, by, src) => e.on === c.uid && src === 'stunt' },
+  sink: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Kitchen-Sink Smoothie', text: 'Stays on your crew. It has +1 power for each stunt on it, this one included.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? c.att.length : 0 },
+  loyalty: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Juice Loyalty Card', text: 'Stays on your crew. At the start of your turn, draw a card.', ok: (g, p, c) => c.ctrl === p, start(g, p) { g.draw(p, 1); } },
+  business: { f: 'kongs', kind: 'now', n: 1, name: 'Monkey Business', text: 'Move a stunt from any crew to any other crew. You control it now.',
+    can: (g, p) => g.crew().length > 1 && g.crew().some(c => c.att.length && !g.guarded(c, 'affect', p, 'stunt')),
+    async play(g, p) { const c = await g.pickCrew(p, 'Take a stunt off whom?', x => x.att.length > 0, { kind: 'affect', src: 'stunt', hint: 'tidy' }); if (c) { const [u] = c.att.length > 1 ? await g.pickCards(p, 'Which stunt?', [...c.att]) : c.att, s = g.cards[u], a = g.def(s).aura, bad = a ? a(g, s, c, g.base(c.at)) < 0 : !g.def(s).good; const t = await g.pickCrew(p, `Put ${g.nm(s)} on whom?`, x => x !== c, { kind: 'affect', src: 'stunt', hint: bad ? 'harm' : 'help' }); if (t) g.shift(s, t, p); } } },
+  barrel: { f: 'kongs', kind: 'now', n: 1, name: 'Barrel Roll', text: 'Destroy a crew at a base where you have crew, if its power is no more than 2 plus the number of stunts on your crew there.',
+    can: (g, p) => g.crew().some(c => c.ctrl !== p && rolled(g, p)(c) && !g.guarded(c, 'destroy', p, 'stunt')),
+    async play(g, p) { const c = await g.pickCrew(p, 'Roll over whom?', x => x.ctrl !== p && rolled(g, p)(x), { kind: 'destroy', src: 'stunt', hint: 'harm' }); if (c) await g.destroy(c, p, 'stunt'); } },
+  rummage: { f: 'kongs', kind: 'now', n: 1, name: 'Fruit Rummage', text: 'Look at the top four cards of your deck. Take up to two stunts from among them. Put the rest on the bottom.',
+    async play(g, p) { const t = g.peek(p, 4), k = await g.pickCards(p, 'Take up to two stunts', t.filter(u => g.def(g.cards[u]).kind !== 'crew'), { min: 0, max: 2 }); for (const u of t) k.includes(u) ? g.to(u, 'hand') : g.to(u, 'deck', true); },
+    push: { n: 2, text: 'You may play an extra stunt.', go: (g, p) => g.extraStunt(p) } },
+
+  // ---------------------------------------------------------------- shapeshifters
+  original: { f: 'knockoffs', kind: 'crew', n: 2, power: 5, name: 'The Original', text: 'Deathrattle: Look at the top five cards of your deck. You may play a crew from among them here. Put the rest on the bottom.',
+    async farewell(g, c, b, by, ctrl) { const t = g.peek(ctrl, 5), k = await g.playNow(ctrl, 'It was a fake! Who was underneath?', t.filter(u => g.def(g.cards[u]).kind === 'crew'), [b]); for (const u of t) if ((!k || k.uid !== u) && g.players[ctrl].deck.includes(u)) g.to(u, 'deck', true); } },
+  cashier: { f: 'knockoffs', kind: 'crew', n: 2, power: 4, name: 'Quick-Change Cashier', text: 'Once a turn: Return this to your hand and play another crew of power 4 or less from your hand here. Use only one Cashier a turn.',
+    canUse: (g, p, c) => g.players[p].changed !== g.turn && c.owner === p && g.players[p].hand.some(u => g.def(g.cards[u]).power <= 4 && g.canPlay(p, g.cards[u].id, g.base(c.at))),
+    async use(g, p, c) { g.players[p].changed = g.turn; const b = g.base(c.at), l = g.players[p].hand.filter(u => g.def(g.cards[u]).power <= 4); if (g.sendHome(c, p, 'hand', 'crew')) await g.playNow(p, 'Change into whom?', l, [b], false); } },
+  cutout: { f: 'knockoffs', kind: 'crew', n: 3, power: 2, name: 'Cardboard Cutout', text: 'Always: Copies the printed power of the strongest other crew here, if that is higher than its own.',
+    self: (g, c, b) => Math.max(2, ...g.crewAt(b).filter(x => x !== c).map(x => g.def(x).power)) - 2 },
+  clerk: { f: 'knockoffs', kind: 'crew', n: 3, power: 3, name: 'Copy Clerk', text: 'Battlecry: Choose another crew in play that has a Battlecry. This uses that Battlecry as its own.',
+    async arrive(g, p, c, b) { const t = await g.pickCrew(p, 'Copy whose Battlecry?', x => x.id !== c.id && !!g.def(x).arrive, { hint: 'copy', opt: true }); if (t) { g.say(`${g.nm(c)} copies ${g.nm(t)}.`); await g.def(t).arrive(g, p, c, b); } } },
+  tradein: { f: 'knockoffs', kind: 'now', n: 2, name: 'Trade-In', text: 'Destroy one of your crew. Then play an extra crew from your deck there, with printed power up to 1 higher. Shuffle your deck.',
+    can: (g, p) => g.mine(p).length > 0,
+    async play(g, p) { const c = await g.pickCrew(p, 'Trade in whom?', x => x.ctrl === p, { hint: 'trade' }); if (!c) return; const b = g.base(c.at), n = g.def(c).power + 1; if (!await g.destroy(c, p, 'stunt')) return; const D = g.players[p]; await g.playNow(p, 'Who takes over?', D.deck.filter(u => g.def(g.cards[u]).power <= n).sort((x, y) => g.def(g.cards[y]).power - g.def(g.cards[x]).power || (g.cards[x].id < g.cards[y].id ? -1 : 1)), [b]); g.shuffle(D.deck); } },
+  copier: { f: 'knockoffs', kind: 'now', n: 2, name: 'Greasy Photocopier', text: 'Choose one of your crew with printed power 3 or less. Play another copy of it from your discard pile, deck or hand as an extra crew.',
+    can: (g, p) => g.mine(p).some(c => g.def(c).power <= 3 && twin(g, p, c)),
+    async play(g, p) { const c = await g.pickCrew(p, 'Copy whom?', x => x.ctrl === p && g.def(x).power <= 3 && !!twin(g, p, x), { hint: 'copy' }); if (!c) return; await g.playNow(p, 'Play the copy?', [twin(g, p, c)]); g.shuffle(g.players[p].deck); } },
+  label: { f: 'knockoffs', kind: 'oncrew', n: 2, name: 'Fake Label', text: 'Stays on any crew. Its printed power counts as 5, whatever the card says.', aura: (g, e, c) => e.on === c.uid && c.att.find(u => g.cards[u].id === 'label') === e.uid ? 5 - g.def(c).power : 0, like: (g, p, c) => (c.ctrl === p ? 1 : -1) * (5 - g.def(c).power) },
+  likeness: { f: 'knockoffs', kind: 'now', n: 2, name: 'Uncanny Likeness', text: 'One of your crew gets up to +5 power this turn, until it matches the strongest crew in play.',
+    can: (g, p) => g.mine(p).some(c => gap(g, c) > 0), async play(g, p) { const c = await g.pickCrew(p, 'Who puts on the wig?', x => x.ctrl === p && gap(g, x) > 0, { hint: 'help' }); if (c) g.temp(c, gap(g, c)); },
+    push: { n: 1, text: 'Draw a card.', go: (g, p) => g.draw(p, 1) } },
+  refund: { f: 'knockoffs', kind: 'now', n: 1, name: 'No-Questions Refund', text: 'Destroy a crew of any power. Its owner draws a card.',
+    can: (g, p) => g.crew().some(c => c.ctrl !== p && !g.guarded(c, 'destroy', p, 'stunt')), async play(g, p) { const c = await g.pickCrew(p, 'Send back whom?', x => x.ctrl !== p, { kind: 'destroy', src: 'stunt', hint: 'harm' }); if (c) { const o = c.owner; await g.destroy(c, p, 'stunt'); g.draw(o, 1); } } },
+  mixup: { f: 'knockoffs', kind: 'now', n: 1, name: 'Name-Tag Mix-Up', text: 'Choose one of your crew and another player\u2019s crew at the same base, at most 2 power stronger. You and that player trade control of them.',
+    can: (g, p) => g.mine(p).some(c => tagged(g, p, c).length),
+    async play(g, p) { const c = await g.pickCrew(p, 'Trade away whom?', x => x.ctrl === p && tagged(g, p, x).length > 0, { hint: 'cost' }); if (!c) return; const l = tagged(g, p, c), t = await g.pickCrew(p, 'Trade for whom?', x => l.includes(x), { hint: 'harm' }); if (t) { c.ctrl = t.ctrl; t.ctrl = p; g.say(`${g.pn(c.ctrl)} gets ${g.nm(c)}, ${g.pn(p)} gets ${g.nm(t)}.`); } } },
+
+  // ---------------------------------------------------------------- super spies
+  regular: { f: 'shoppers', kind: 'crew', n: 2, power: 4, name: 'Undercover Regular', text: 'Always: After another player plays a stunt, they gain 1 hangover.', rivalStunt(g, e, p) { g.gain(p, 1); } },
+  taster: { f: 'shoppers', kind: 'crew', n: 2, power: 3, name: 'Secret Taster', text: 'Battlecry: Look at another player\u2019s hand. You may put a card from it under their deck. They draw a card to replace it.',
+    async arrive(g, p) { const o = await g.pickPlayer(p, 'Whose shopping bag?', i => g.players[i].hand.length > 0); if (o == null) return; const [u] = await g.pickCards(p, `${g.pn(o)}\u2019s hand: swap a card away?`, [...g.players[o].hand], { min: 0 }); if (u) { g.to(u, 'deck', true); g.say(`${g.pn(p)} slips a card out of ${g.pn(o)}\u2019s hand.`); g.draw(o, 1); } } },
+  receipt: { f: 'shoppers', kind: 'crew', n: 3, power: 3, name: 'Receipt Inspector', text: 'Battlecry: Look at the top card of every player\u2019s deck. You may discard any of them.',
+    async arrive(g, p) { const l = g.players.flatMap(P => g.peek(P.i, 1)); for (const u of await g.pickCards(p, 'The next card of every deck: discard any?', l, { min: 0, max: 4, hint: 'spy', tag: u => g.pn(g.cards[u].owner) })) { g.to(u, 'discard'); g.say(`${g.nm(g.cards[u])} goes from ${g.pn(g.cards[u].owner)}\u2019s deck to the discard pile.`); } } },
+  trolley: { f: 'shoppers', kind: 'crew', n: 3, power: 2, name: 'Trolley Tail', text: 'Battlecry: Look at the top three cards of your deck. Put any of them on the bottom. Lose 1 hangover.',
+    async arrive(g, p) { for (const u of await g.pickCards(p, 'Your next three cards: put any on the bottom', g.peek(p, 3), { min: 0, max: 3, hint: 'cost' })) g.to(u, 'deck', true); g.lose(p, 1); } },
+  tastetest: { f: 'shoppers', kind: 'now', n: 2, name: 'Blind Taste Test', text: 'Say \u201ccrew\u201d or \u201cstunt\u201d. Show the top card of your deck and take it. If you were right, draw two more.',
+    async play(g, p) { const k = await g.choose(p, 'What is on top of your deck?', ['A crew', 'A stunt']), [u] = g.peek(p, 1); if (!u) return; const c = g.cards[u], ok = (g.def(c).kind === 'crew') === (k === 0); g.to(u, 'hand'); g.say(`${g.pn(p)} says ${k ? 'stunt' : 'crew'}. It is ${g.nm(c)}: ${ok ? 'right' : 'wrong'}!`); if (ok) g.draw(p, 2); } },
+  evidence: { f: 'shoppers', kind: 'now', n: 2, name: 'Planted Evidence', text: 'Each other player chooses: discard a card, or gain 2 hangover.',
+    async play(g, p) { for (const o of g.others(p)) if (g.players[o].hand.length && await g.choose(o, `${g.pn(p)} found something in your bag`, ['Discard a card', 'Gain 2 hangover']) === 0) await g.discardChoice(o, 1); else g.gain(o, 2); } },
+  bugged: { f: 'shoppers', kind: 'base', n: 1, name: 'Bugged Menu', text: 'Stays on a base. You have +2 power here, and other players can\u2019t play Ambush cards here.', bonus: () => 2, noAmbush: true },
+  pricecheck: { f: 'shoppers', kind: 'now', n: 2, name: 'Price Check', text: 'Look at the top five cards of your deck. Take one and put the rest on the bottom.',
+    async play(g, p) { const t = g.peek(p, 5), k = await g.pickCards(p, 'Take one card', t); for (const u of t) k.includes(u) ? g.to(u, 'hand') : g.to(u, 'deck', true); },
+    push: { n: 2, text: 'You may play an extra stunt.', go: (g, p) => g.extraStunt(p) } },
+  double: { f: 'shoppers', kind: 'now', n: 1, name: 'Double Agent', text: 'Ambush: Before a base scores, take control of another player\u2019s crew there with power 3 or less.',
+    can: () => false, ambush: (g, p, b) => g.crewAt(b).some(c => c.ctrl !== p && g.power(c) <= 3 && !g.guarded(c, 'affect', p, 'stunt')),
+    async spring(g, p, b) { const c = await g.pickCrew(p, 'Who was yours all along?', x => x.at === b.uid && x.ctrl !== p && g.power(x) <= 3, { kind: 'affect', src: 'stunt', hint: 'harm' }); if (c) { c.ctrl = p; g.say(`${g.nm(c)} was working for ${g.pn(p)} all along.`); } } },
+  sample: { f: 'shoppers', kind: 'now', n: 1, name: 'Spiked Sample', text: 'Ambush: Before a base scores, a crew there gets \u22123 power this turn. If that leaves it at 0, destroy it.',
+    can: () => false, ambush: (g, p, b) => g.crewAt(b).some(c => c.ctrl !== p && !g.guarded(c, 'affect', p, 'stunt')),
+    async spring(g, p, b) { const c = await g.pickCrew(p, 'Who tries the sample?', x => x.at === b.uid && x.ctrl !== p, { kind: 'affect', src: 'stunt', hint: 'harm' }); if (c) { g.temp(c, -3); if (g.power(c) === 0) await g.destroy(c, p, 'stunt'); } } },
+  shredder: { f: 'shoppers', kind: 'now', n: 1, name: 'Shredded Files', text: 'Each other player discards the top two cards of their deck. Draw a card for each crew among them, up to two.',
+    play(g, p) { let n = 0; for (const o of g.others(p)) for (const u of g.peek(o, 2)) { if (g.def(g.cards[u]).kind === 'crew') n++; g.discard(o, [u]); } g.draw(p, Math.min(2, n)); } },
+
+  // ---------------------------------------------------------------- time travellers
+  chef: { f: 'specials', kind: 'crew', n: 2, power: 5, name: 'Chef D\u00e9j\u00e0 Vu', text: 'Battlecry: Return up to two of your other crew to your hand. For each, you may play an extra crew of power 3 or less. This works once a turn.',
+    async arrive(g, p, c) { const P = g.players[p]; if (P.again === g.turn) return; P.again = g.turn; for (const t of await g.pickCrew(p, 'Send back up to two crew', x => x.ctrl === p && x !== c && x.owner === p, { max: 2, hint: 'again' })) if (g.sendHome(t, p, 'hand', 'crew') && p === g.cur) g.extraCrew(p, 3); } },
+  reheater: { f: 'specials', kind: 'crew', n: 2, power: 4, name: 'Reheat Cook', text: 'Deathrattle: Take a stunt from your discard pile into your hand.',
+    async farewell(g, c, b, by, ctrl) { const [u] = await g.pickCards(ctrl, 'Which stunt gets reheated?', g.players[ctrl].discard.filter(x => g.def(g.cards[x]).kind !== 'crew')); if (u) g.to(u, 'hand'); } },
+  broker: { f: 'specials', kind: 'crew', n: 3, power: 3, name: 'Best-Before Broker', text: 'Once a turn: Put a card from your discard pile on top of your deck.',
+    canUse: (g, p) => g.players[p].discard.length > 0, async use(g, p) { const [u] = await g.pickCards(p, 'What comes back tomorrow?', [...g.players[p].discard]); if (u) g.to(u, 'deck'); } },
+  snooze: { f: 'specials', kind: 'crew', n: 3, power: 2, name: 'Snooze-Button Sam', text: 'Deathrattle and Encore: Return this to your hand and lose 1 hangover.',
+    farewell(g, c, b, by, ctrl) { if (g.players[c.owner].discard.includes(c.uid)) g.to(c.uid, 'hand'); g.lose(ctrl, 1); }, encore(g, c) { const p = c.ctrl; g.sendHome(c, null, 'hand'); g.lose(p, 1); } },
+  taketwo: { f: 'specials', kind: 'now', n: 2, name: 'Take Two', text: 'Return one of your crew to your hand. You may play it again as an extra crew. If you do, it gets +2 power for good.',
+    can: (g, p) => g.mine(p).some(c => c.owner === p),
+    async play(g, p) { const c = await g.pickCrew(p, 'Who goes again?', x => x.ctrl === p && x.owner === p, { hint: 'again' }); if (!c || !g.sendHome(c, p, 'hand', 'stunt')) return; const t = await g.playNow(p, 'Play it again?', [c.uid]); if (t && t.at) g.token(t, 2); },
+    push: { n: 2, text: 'You may play an extra stunt.', go: (g, p) => g.extraStunt(p) } },
+  timeslot: { f: 'specials', kind: 'now', n: 2, name: 'Wrong Time Slot', text: 'Return another player\u2019s crew of power 3 or less, or any of their stunts in play, to its owner\u2019s hand.',
+    can: (g, p) => late(g, p).length > 0,
+    async play(g, p) { const [u] = await g.pickCards(p, 'What came too early?', late(g, p).map(e => e.uid), { tag: x => { const e = g.cards[x]; return g.pn(e.ctrl) + ', ' + (e.on ? 'on ' + g.nm(g.cards[e.on]) : g.bdef(g.base(e.at)).name); } }); if (!u) return; const e = g.cards[u]; if (g.def(e).kind === 'crew') g.sendHome(e, p, 'hand', 'stunt'); else { g.removeStunt(e); g.to(u, 'hand'); g.say(`${g.nm(e)} goes back to ${g.pn(e.owner)}\u2019s hand.`); } } },
+  leftover: { f: 'specials', kind: 'now', n: 1, name: 'Reheated Special', text: 'Play an extra stunt from your discard pile. Then put that stunt on the bottom of your deck, unless it stays in play.',
+    can: (g, p) => g.players[p].discard.some(u => { const d = g.def(g.cards[u]); return d.kind === 'base' || (d.kind === 'now' && (!d.can || d.can(g, p))) || (d.kind === 'oncrew' && g.hosts(p, u).length > 0); }),
+    async play(g, p) { const u = await g.stuntNow(p, 'Serve which stunt again?', g.players[p].discard.filter(x => g.def(g.cards[x]).kind !== 'crew')); if (u && g.players[p].discard.includes(u)) g.to(u, 'deck', true); } },
+  stopclock: { f: 'specials', kind: 'base', n: 1, name: 'Stopped Clock', text: 'Stays on a base. It takes 5 more power to fill this base. At the start of your turn, destroy this and draw a card.', stretch: 5, start(g, p, e) { g.removeStunt(e); g.draw(p, 1); } },
+  hour: { f: 'specials', kind: 'now', n: 1, name: 'Borrowed Hour', text: 'Draw two cards. You may play an extra crew and an extra stunt this turn. Gain 2 hangover.', play(g, p) { g.draw(p, 2); g.extraCrew(p); g.extraStunt(p); g.gain(p, 2); } },
+  reopening: { f: 'specials', kind: 'now', n: 1, name: 'Grand Reopening', text: 'Ambush: Before a base scores, choose a base that has already scored. It opens next in this one\u2019s place. Draw two cards.',
+    can: () => false, ambush: g => g.baseDiscard.length > 0,
+    async spring(g, p) { const l = [...g.baseDiscard]; g.nextBase = l[await g.choose(p, 'Which base opens again?', l.map(id => `${BASES[id].name} (full at ${BASES[id].limit}, ${BASES[id].pts.join('-')} points)`))]; g.say(`${BASES[g.nextBase].name} is getting ready to reopen.`); g.draw(p, 2); } },
+  raincheck: { f: 'specials', kind: 'now', n: 2, name: 'Rain Check', text: 'Take up to two cards from your discard pile into your hand. Gain 1 hangover.',
+    can: (g, p) => g.players[p].discard.length > 0, async play(g, p) { for (const u of await g.pickCards(p, 'Which cards come back?', [...g.players[p].discard], { min: 1, max: 2 })) { g.to(u, 'hand'); g.say(`${g.pn(p)} takes back ${g.nm(g.cards[u])}.`); } g.gain(p, 1); } },
 };
 
 const once = (g, b, p) => { const k = g.turn + ':' + p; if (b.once === k) return false; b.once = k; return true; };
@@ -320,10 +439,19 @@ const BASES = {
   porch: { f: 'gym', name: 'Soup Stand', limit: 19, pts: [2, 2, 2], text: 'There is always enough soup. Every player with crew here gains 2 points and loses all their hangover.', everyone: true, onScore(g, b, r) { for (const x of r) if (g.mine(x.p, b).length) g.lose(x.p, 99); } },
   laundry: { f: 'janitors', name: 'All-Night Laundromat', limit: 20, pts: [4, 2, 1], text: 'After this base scores, the winner may shuffle their discard pile into their deck.', async after(g, b, r, win) { for (const p of win) { const P = g.players[p]; if (P.discard.length && await g.yes(p, 'Wash your discard pile back into your deck?')) { P.deck = g.shuffle([...P.deck, ...P.discard]); P.discard = []; } } } },
   salmon: { f: 'bargain', name: 'Pier 21', limit: 22, pts: [4, 3, 1], text: 'After a crew moves here, it gets +1 power for good.', moved(g, b, c) { g.token(c, 1); } },
+  // ---- expansion 1
+  juicebar: { f: 'kongs', name: 'The Juice Bar', limit: 23, pts: [4, 2, 1], text: 'Every crew here with a stunt on it has +1 power.', aura: (g, b, c) => c.att.length ? 1 : 0 },
+  climb: { f: 'kongs', name: 'Scaffold Playground', limit: 20, pts: [3, 2, 1], text: 'After this base scores, stunts on crew here go back to their owners\u2019 hands.', after(g, b) { for (const c of g.crewAt(b)) for (const u of [...c.att]) if (!g.def(g.cards[u]).encore) { g.removeStunt(g.cards[u]); g.to(u, 'hand'); } } },
+  mirrors: { f: 'knockoffs', name: 'Mirror Maze', limit: 21, pts: [4, 2, 1], text: 'Once on your turn, after you play a crew here, its Battlecry happens a second time.', async crewPlayed(g, b, c, p) { const f = g.def(c).arrive; if (f && p === g.cur && c.at === b.uid && once(g, b, p)) { g.say(`The mirrors repeat ${g.nm(c)}.`); await f(g, p, c, b); } } },
+  fitting: { f: 'knockoffs', name: 'Fitting Room', limit: 16, pts: [3, 2, 1], text: 'One size fits all: the printed power of every crew here counts as 3.', aura: (g, b, c) => 3 - (c.att.some(u => g.cards[u].id === 'label') ? 5 : g.def(c).power) },
+  lookout: { f: 'shoppers', name: 'Rooftop Lookout', limit: 21, pts: [4, 2, 1], text: 'After this base scores, the winner looks at another player\u2019s hand and discards a card from it.', async after(g, b, r, win) { for (const p of win) { const o = await g.pickPlayer(p, 'Whose hand do you look at?', i => g.players[i].hand.length > 0); if (o != null) g.discard(o, await g.pickCards(p, `${g.pn(o)}\u2019s hand: discard one`, [...g.players[o].hand])); } } },
+  backdoor: { f: 'shoppers', name: 'Secret Back Kitchen', limit: 18, pts: [4, 3, 2], text: 'When this base fills, each player with crew here shows the top card of their deck and puts it on the bottom. If it is a crew, their strongest crew here gets that much power this turn.', filled(g, b) { for (const P of g.players) { const t = g.mine(P.i, b).sort((x, y) => g.power(y) - g.power(x))[0], [u] = t ? g.peek(P.i, 1) : []; if (!u) continue; const d = g.def(g.cards[u]); g.to(u, 'deck', true); g.say(`${P.name} shows ${d.name}.`); if (d.kind === 'crew') g.temp(t, d.power); } } },
+  clocktower: { f: 'specials', name: 'Clock Tower Caf\u00e9', limit: 22, pts: [3, 3, 1], text: 'After this base scores, the winner gets an extra crew and an extra stunt on their next turn.', after(g, b, r, win) { for (const p of win) g.players[p].bonus = true; } },
+  lostfound: { f: 'specials', name: 'Lost and Found', limit: 19, pts: [4, 3, 2], text: 'After this base scores, each player may put a card from their discard pile on top of their deck.', async after(g) { for (const P of g.players) { const [u] = await g.pickCards(P.i, 'Put a card on top of your deck?', [...P.discard], { min: 0 }); if (u) g.to(u, 'deck'); } } },
 };
 
 // While a card or base does something, the game remembers which one it is, so a crew can say what changed its power.
-const ASKS = new Set(['can', 'canUse', 'where', 'ok', 'ambush', 'self', 'aura', 'guard', 'pin', 'noCrew', 'bonus']); // these only answer questions
+const ASKS = new Set(['can', 'canUse', 'where', 'ok', 'ambush', 'self', 'aura', 'guard', 'pin', 'noCrew', 'bonus', 'like']); // these only answer questions
 for (const [id, d] of [...Object.entries(CARDS), ...Object.entries(BASES)]) {
   const mark = f => function (g, ...a) { const was = g.cause, me = a.find(x => x && x.uid && x.id === id); g.cause = { id, uid: me && me.uid }; let r; try { r = f.call(this, g, ...a); } catch (e) { g.cause = was; throw e; } if (r && r.then) return r.finally(() => { g.cause = was; }); g.cause = was; return r; };
   for (const k in d) if (typeof d[k] === 'function' && !ASKS.has(k)) d[k] = mark(d[k]);
