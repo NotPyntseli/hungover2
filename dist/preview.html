@@ -189,7 +189,7 @@ class Game {
     const b = this.base(c.at); if (!b) return true;
     return this.ents(b).some(e => { const f = this.def(e).guard; return f && f(this, e, c, kind, by, src); });
   }
-  canMove(c, by, src) { return !this.pinned(c) && !this.guarded(c, 'move', by, src); }
+  canMove(c, by, src) { return (src === 'swing' || !this.pinned(c)) && !this.guarded(c, 'move', by, src); }
   played(p, c, where) { this.plays.push({ t: this.turn, p, id: c.id, where }); }
   say(text) { this.log.push({ n: this.log.length, t: this.turn, text }); }
   async beat(kind, data) { if (this.cursor >= this.answers.length) await this.io.beat(kind, data); }
@@ -831,8 +831,9 @@ const CARDS = {
   macaque: { f: 'kongs', kind: 'crew', n: 3, power: 2, name: 'Grumpy Macaque', text: 'Always: +1 power for each of your crew here with a stunt on it, this one included.',
     self: (g, c, b) => g.mine(c.ctrl, b).filter(x => x.att.length).length },
   boost: { f: 'kongs', kind: 'oncrew', n: 2, good: true, name: 'Banana Booster', text: 'Stays on your crew. It has +3 power. When you play this, gain 2 hangover.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 3 : 0, play(g, p) { g.gain(p, 2); } },
-  spring: { f: 'kongs', kind: 'oncrew', n: 2, good: true, name: 'Spring-Loaded Arms', text: 'Stays on your crew. It has +1 power. Encore: After its base scores, you may move that crew to another base with all its stunts.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 1 : 0,
-    async encore(g, s, c, b) { if (c.ctrl !== s.ctrl || !g.canMove(c, c.ctrl, 'stunt')) return; const t = await g.pickBase(c.ctrl, `Swing ${g.nm(c)} to another base?`, x => x !== b, { hint: 'help', opt: true }); if (t) await g.move(c, t, c.ctrl, 'stunt'); } },
+  spring: { f: 'kongs', kind: 'oncrew', n: 2, good: true, name: 'Spring-Loaded Arms', text: 'Stays on your crew. It has +1 power. Encore: After its base scores, whoever wins, you may move that crew to another base with all its stunts. Nothing can stop this.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 1 : 0,
+    async encore(g, s, c, b) { const how = g.cursor >= (g.io.swingFrom || 0) ? 'swing' : 'stunt'; // swingFrom: a saved game from before 2027-01-01 replays its old answers by the old rule, where pinned crew stayed put
+      if (c.ctrl !== s.ctrl || !g.canMove(c, c.ctrl, how)) return; const t = await g.pickBase(c.ctrl, `Spring-Loaded Arms: swing ${g.nm(c)} to another base?`, x => x !== b, { hint: 'help', opt: true }); if (t) await g.move(c, t, c.ctrl, how); } },
   grip: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Non-Slip Grip', text: 'Stays on your crew. It has +1 power, and other players\u2019 stunts can\u2019t affect it.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? 1 : 0, guard: (g, e, c, k, by, src) => e.on === c.uid && src === 'stunt' },
   sink: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Kitchen-Sink Smoothie', text: 'Stays on your crew. It has +1 power for each stunt on it, this one included.', ok: (g, p, c) => c.ctrl === p, aura: (g, e, c) => e.on === c.uid ? c.att.length : 0 },
   loyalty: { f: 'kongs', kind: 'oncrew', n: 1, good: true, name: 'Juice Loyalty Card', text: 'Stays on your crew. At the start of your turn, draw a card.', ok: (g, p, c) => c.ctrl === p, start(g, p) { g.draw(p, 1); } },
@@ -1592,11 +1593,12 @@ class Host {
   begin(saved) {
     if (!saved && !enough(this.sets, this.seats.length)) return;
     const seed = saved ? saved.seed : crypto.getRandomValues(new Uint32Array(1))[0], answers = saved ? saved.answers : []; this.seed = seed; this.gid = saved && saved.gid || rid(8); // gid names this game for the achievements
-    const io = { ask: (p, req) => new Promise(res => { this.pending = { p, req, n: this.game.answers.length, res }; this.save(); this.show(); this.nudge(); }), beat: (kind, data) => this.beat(kind, data || {}) };
+    this.swingFrom = saved ? saved.swingFrom ?? answers.length : 0;
+    const io = { swingFrom: this.swingFrom, ask: (p, req) => new Promise(res => { this.pending = { p, req, n: this.game.answers.length, res }; this.save(); this.show(); this.nudge(); }), beat: (kind, data) => this.beat(kind, data || {}) };
     const g = this.game = new Game(seed, this.seats.map(s => ({ name: s.name })), io, answers, this.sets); this.lobby();
     g.run().then(() => { if (this.game === g) { store.set('save', null); } }, err => { console.error(err); if (this.game === g && !g.dead) { store.set('save', null); this.each(() => ({ t: 'no', why: 'The game hit a snag and had to stop. Sorry!' })); } });
   }
-  save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, gid: this.gid, answers: this.game.answers, sets: this.game.sets, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
+  save() { if (this.game && !this.game.over) store.set('save', { v: BUILD, code: this.code, seed: this.seed, gid: this.gid, swingFrom: this.swingFrom, answers: this.game.answers, sets: this.game.sets, online: this.online, token, seats: this.seats.map(s => ({ name: s.name, token: s.token, robot: s.robot, bot: s.robot })) }); }
   resume(s) { this.code = s.code; this.online = s.online; this.sets = this.chosen = s.sets || ['core']; this.seats = s.seats.map((x, i) => ({ ...x, on: i === 0 || !!x.robot })); this.seats[0].token = token; if (this.online) { this.status = 'opening'; this.open(); } this.begin(s); }
   async beat(kind, data) {
     let wait = { play: 420, stunt: 2300, turn: 850, full: 1100, score: 3200, newbase: 450, destroy: 380, move: 260, push: 750, duel: 2600, first: 3400, draft: 120, deal: 500, over: 0 }[kind] || 0;
@@ -1802,7 +1804,7 @@ const NOTE = ico('<path d="M12 24V7L26 4V21"/><circle cx="8.500" cy="24" r="3.50
 // ---------- sending and receiving
 function onMsg(m) {
   if (m.t === 'lobby') { const first = !lob || lob.code !== m.code; lob = m; if (first) loadMutes(); seats = m.seats; notice = ''; linkState = ''; if (!m.playing) { V = null; } draw(); }
-  else if (m.t === 'view') { const old = V; V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); V.g = m.g; tallied(m.g); if (drag && (!myReq() || myReq().type !== 'main')) endDrag(false); draw(); if (dropAim && V.req) { const b = dropAim, i = V.req.type === 'base' ? V.req.opts.findIndex(o => o.uid === b.base) : -1; dropAim = null; if (i >= 0 && Date.now() < b.until) answer([i]); } }
+  else if (m.t === 'view') { const old = V; if (!old || old.g !== m.g) sent = -1; /* a new game counts its questions from the start */ V = m.v; seats = m.seats; ask = m.n; linkState = ''; if (V.req && (!old || !old.req || old.n !== m.n)) { if (sent !== m.n) { if (!V.req || V.req.type !== 'main') sel = null; picked = []; hidden = false; } } V.n = m.n; if (sel && !V.hand.some(c => c.uid === sel)) sel = null; if (m.fx) effect(m.fx); V.g = m.g; tallied(m.g); if (drag && (!myReq() || myReq().type !== 'main')) endDrag(false); draw(); if (dropAim && V.req) { const b = dropAim, i = V.req.type === 'base' ? V.req.opts.findIndex(o => o.uid === b.base) : -1; dropAim = null; if (i >= 0 && Date.now() < b.until) answer([i]); } }
   else if (m.t === 'taunt') heard(m);
   else if (m.t === 'no') { const w = m.why; quit(); notice = w; draw(); }
   else if (m.t === 'link') { linkState = 'Lost touch with the table. Reconnecting\u2026'; if (!lob) linkState = 'Looking for that table\u2026'; draw(); }

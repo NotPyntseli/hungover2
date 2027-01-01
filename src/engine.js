@@ -93,7 +93,7 @@ class Game {
     const b = this.base(c.at); if (!b) return true;
     return this.ents(b).some(e => { const f = this.def(e).guard; return f && f(this, e, c, kind, by, src); });
   }
-  canMove(c, by, src) { return !this.pinned(c) && !this.guarded(c, 'move', by, src); }
+  canMove(c, by, src) { return (src === 'swing' || !this.pinned(c)) && !this.guarded(c, 'move', by, src); }
   played(p, c, where) { this.plays.push({ t: this.turn, p, id: c.id, where }); }
   say(text) { this.log.push({ n: this.log.length, t: this.turn, text }); }
   async beat(kind, data) { if (this.cursor >= this.answers.length) await this.io.beat(kind, data); }
