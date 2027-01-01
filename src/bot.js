@@ -57,5 +57,6 @@ function botAnswer(g, p, req) {
   }
   if (req.hint === 'push') return [g.players[p].hang + req.cost <= 5 ? 0 : 1];
   if (req.hint === 'yes') return [0];
+  if (req.hint === 'mulligan') return [g.players[p].hand.filter(u => g.def(g.cards[u]).kind === 'crew').length < 2 ? 1 : 0];
   return [Math.floor(R() * req.opts.length)];
 }

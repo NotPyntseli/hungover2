@@ -43,8 +43,14 @@ class Game {
     this.baseDeck = this.shuffle(Object.keys(BASES).filter(id => all.includes(BASES[id].f)));
     for (let i = 0; i <= this.players.length; i++) this.bases.push(this.newBase());
     this.log = []; this.cur = this.first; this.ready = true;
-    for (const p of this.players) if (!p.hand.some(u => this.def(this.cards[u]).kind === 'crew')) {
-      if (await this.yes(p.i, 'No crew in your opening hand. Shuffle it back and draw five new cards?')) { p.deck.push(...p.hand); p.hand = []; this.shuffle(p.deck); this.draw(p.i, 5); }
+    const again = p => { p.deck.push(...p.hand); p.hand = []; this.shuffle(p.deck); this.draw(p.i, 5); };
+    if (this.io.mulligan === false) { // a saved game from before 2027-01-01, when only a hand without crew could be swapped
+      for (const p of this.players) if (!p.hand.some(u => this.def(this.cards[u]).kind === 'crew') && await this.yes(p.i, 'No crew in your opening hand. Shuffle it back and draw five new cards?')) again(p);
+      return;
+    }
+    for (const i of [this.first, ...this.others(this.first)]) { // one free mulligan each, whatever is in the hand
+      const p = this.players[i], swap = await this.choose(i, 'Keep your opening hand?', ['Keep this hand', 'Swap all five cards'], 'mulligan') === 1;
+      this.say(`${p.name} ${swap ? 'swaps their opening hand' : 'keeps their opening hand'}.`); if (swap) again(p); await this.beat('draft');
     }
   }
   // ---------- helpers

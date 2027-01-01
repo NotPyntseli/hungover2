@@ -28,7 +28,7 @@ const tallyOf = (g, p) => (g.tally ||= g.players.map(() => ({ c: {}, m: {}, card
   E.push = async function (...a) { this.pushing = (this.pushing || 0) + 1; try { return await old.push.apply(this, a); } finally { this.pushing--; } };
   E.destroy = async function (c, by, src) { const who = c.ctrl, r = await old.destroy.call(this, c, by, src); if (r && by != null) add(this, by, by === who ? 'ownKill' : 'kill'); return r; };
   E.move = async function (c, b, by, src) { const r = await old.move.call(this, c, b, by, src); if (r && by != null) { add(this, by, 'move'); if (has(this, by, 'tourists')) add(this, by, 'f_tourists'); } return r; };
-  E.draw = function (p, n) { const k = old.draw.call(this, p, n); if (k && this.ready) add(this, p, 'draw', k); return k; };
+  E.draw = function (p, n) { const k = old.draw.call(this, p, n); if (k && this.turn) add(this, p, 'draw', k); return k; };
   E.discard = function (p, uids) { const by = actor(this); old.discard.call(this, p, uids); if (uids.length && by !== undefined && by !== p) { add(this, by, 'raid', uids.length); if (has(this, by, 'bargain')) add(this, by, 'f_bargain', uids.length); trick(this, by, uids.length); } };
   E.sendHome = function (c, by, ...a) { const own = c.owner, r = old.sendHome.call(this, c, by, ...a); if (r && by != null && by !== own) add(this, by, 'evict'); return r; };
   E.points = function (p, n, why) { const was = this.players[p].score; old.points.call(this, p, n, why); const k = this.players[p].score - was, m = mem(this, p); if (k > 0) { add(this, p, 'pts', k); m.pts += k; top(this, p, 'turnPts', m.pts); } };
